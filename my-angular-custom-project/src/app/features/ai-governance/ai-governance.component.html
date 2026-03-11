@@ -1,0 +1,84 @@
+<div class="ai-page">
+  <h1>AI Governance</h1>
+  <p class="subtitle">Inventory · Risk Assessment · Guardrail Enforcement</p>
+
+  <!-- Risk Summary Cards (async pipe) -->
+  @if (riskSummary$ | async; as risk) {
+    <div class="summary-row">
+      <div class="summary-card summary-card--total">
+        <div class="summary-val">{{ risk.total }}</div><div class="summary-lbl">Total Systems</div>
+      </div>
+      <div class="summary-card summary-card--high" (click)="setFilter('high')">
+        <div class="summary-val">{{ risk.high }}</div><div class="summary-lbl">High Risk</div>
+      </div>
+      <div class="summary-card summary-card--limited" (click)="setFilter('limited')">
+        <div class="summary-val">{{ risk.limited }}</div><div class="summary-lbl">Limited Risk</div>
+      </div>
+      <div class="summary-card summary-card--minimal" (click)="setFilter('minimal')">
+        <div class="summary-val">{{ risk.minimal }}</div><div class="summary-lbl">Minimal Risk</div>
+      </div>
+      @if (coverage$ | async; as pct) {
+        <div class="summary-card summary-card--coverage">
+          <div class="summary-val">{{ pct }}%</div><div class="summary-lbl">Guardrail Coverage</div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <span>Filter:</span>
+    @for (f of ['all','high','limited','minimal']; track f) {
+      <button class="filter-btn"
+              [class.active]="selectedRiskFilter === f"
+              (click)="setFilter(f === 'all' ? 'all' : $any(f))">
+        {{ f | titlecase }}
+      </button>
+    }
+  </div>
+
+  <!-- Systems Grid — trackBy prevents DOM re-creation -->
+  <div class="systems-grid">
+    @for (system of filteredSystems; track trackById($index, system)) {
+      <div class="system-card">
+        <div class="system-header">
+          <div>
+            <div class="system-name">{{ system.name }}</div>
+            <div class="system-vendor">{{ system.vendor }}</div>
+          </div>
+          <!-- RiskBadge: @Input level, @Output badgeClicked -->
+          <app-risk-badge [level]="system.riskLevel" (badgeClicked)="onBadgeClick($event)" />
+        </div>
+
+        <div class="system-details">
+          <div class="detail"><span>Owner</span>{{ system.owner }}</div>
+          <div class="detail"><span>Dept</span>{{ system.department }}</div>
+          <div class="detail"><span>Type</span>{{ system.type }}</div>
+          <div class="detail"><span>Status</span>
+            <span class="status status--{{ system.status }}">{{ system.status }}</span>
+          </div>
+        </div>
+
+        <div class="frameworks">
+          @for (fw of system.frameworks; track fw) {
+            <span class="tag">{{ fw }}</span>
+          }
+        </div>
+
+        <div class="system-footer">
+          <div class="guardrail-toggle">
+            <span>Guardrails</span>
+            <button class="toggle"
+                    [class.toggle--on]="system.guardrailsEnabled"
+                    (click)="toggleGuardrails(system.id, system.name)">
+              {{ system.guardrailsEnabled ? 'ON' : 'OFF' }}
+            </button>
+          </div>
+          <div class="assessed">
+            {{ system.lastAssessedAt ? 'Assessed ' + (system.lastAssessedAt | date:'mediumDate') : 'Not yet assessed' }}
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

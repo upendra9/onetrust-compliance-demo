@@ -1,0 +1,14 @@
+[
+  {
+    "id": "dsr-api-001",
+    "type": "deletion",
+    "status": "submitted",
+    "requesterEmail": "external@example.com",
+    "requesterName": "External User",
+    "submittedAt": "2026-03-10T10:00:00Z",
+    "dueDate": "2026-04-10T10:00:00Z",
+    "completedAt": null,
+    "notes": "Loaded from API",
+    "assignedTo": "Privacy Team"
+  }
+]

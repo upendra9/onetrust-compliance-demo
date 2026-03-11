@@ -1,0 +1,15 @@
+<aside class="sidebar" [class.sidebar--closed]="!isOpen">
+  <nav>
+    @for (item of navItems; track item.route) {
+      <a [routerLink]="item.route"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{exact: item.route === '/'}"
+         class="nav-item">
+        <span class="nav-icon" [innerHTML]="item.icon"></span>
+        @if (isOpen) {
+          <span class="nav-label">{{ item.label }}</span>
+        }
+      </a>
+    }
+  </nav>
+</aside>

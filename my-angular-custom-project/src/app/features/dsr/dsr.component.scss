@@ -1,0 +1,62 @@
+.dsr-page { padding: 24px; }
+
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;
+  h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
+  .subtitle { color: #718096; margin: 0; font-size: 14px; }
+}
+
+.btn {
+  padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+  &--primary   { background: #00a651; color: #fff; &:hover { background: #008a45; } }
+  &--secondary { background: #edf2f7; color: #4a5568; &:hover { background: #e2e8f0; } }
+}
+
+.form-panel {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 24px;
+  h2 { font-size: 16px; font-weight: 600; color: #1a1f36; margin: 0 0 16px; }
+}
+
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px;
+  label { font-size: 13px; font-weight: 600; color: #4a5568; }
+  input, select, textarea {
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; font-size: 14px;
+    &:focus { outline: none; border-color: #00a651; }
+  }
+}
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.error { color: #e53e3e; font-size: 12px; }
+.form-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+.requests-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; }
+
+.table-header { font-size: 13px; color: #718096; margin-bottom: 12px; }
+
+.data-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  th { text-align: left; padding: 8px 10px; background: #f8f9fa; color: #4a5568; font-weight: 600; white-space: nowrap; }
+  td { padding: 8px 10px; border-top: 1px solid #e2e8f0; vertical-align: middle; }
+  tr.overdue td { background: #fff5f5; }
+}
+
+.id-cell { font-family: monospace; font-size: 11px; color: #718096; }
+
+.requester-name  { font-weight: 600; }
+.requester-email { font-size: 11px; color: #718096; }
+
+.tag { background: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 4px; font-size: 11px; white-space: nowrap; }
+
+.status {
+  padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  &--submitted              { background: #bee3f8; color: #2c5282; }
+  &--in-progress            { background: #fefcbf; color: #744210; }
+  &--awaiting-verification  { background: #e9d8fd; color: #553c9a; }
+  &--completed              { background: #c6f6d5; color: #276749; }
+  &--rejected               { background: #fed7d7; color: #c53030; }
+}
+
+.btn-action {
+  padding: 3px 10px; border-radius: 4px; border: none; font-size: 12px; font-weight: 600; cursor: pointer;
+  &--complete { background: #c6f6d5; color: #276749; &:hover { background: #9ae6b4; } }
+}

@@ -1,0 +1,76 @@
+<div class="dashboard">
+  <h1>Privacy & AI Governance Dashboard</h1>
+  <p class="subtitle">OneTrust Prototype — Angular Learning Showcase</p>
+
+  <!-- Stat Cards — trackBy prevents full list re-render -->
+  <div class="stat-grid">
+    @for (card of stats; track trackByLabel($index, card)) {
+      <a [routerLink]="card.route" class="stat-card" [style.border-top-color]="card.color">
+        <div class="stat-value" [style.color]="card.color">{{ card.value }}</div>
+        <div class="stat-label">{{ card.label }}</div>
+      </a>
+    }
+  </div>
+
+  <!-- Risk Summary — async pipe subscribes automatically -->
+  @if (riskSummary$ | async; as risk) {
+    <section class="section">
+      <h2>AI Risk Posture</h2>
+      <div class="risk-bar">
+        <div class="risk-bar__segment risk-bar__segment--unacceptable" [style.flex]="risk.unacceptable" title="Unacceptable"></div>
+        <div class="risk-bar__segment risk-bar__segment--high"         [style.flex]="risk.high"         title="High"></div>
+        <div class="risk-bar__segment risk-bar__segment--limited"      [style.flex]="risk.limited"      title="Limited"></div>
+        <div class="risk-bar__segment risk-bar__segment--minimal"      [style.flex]="risk.minimal"      title="Minimal"></div>
+      </div>
+      <div class="risk-legend">
+        <span class="dot dot--high"></span> {{ risk.high }} High &nbsp;
+        <span class="dot dot--limited"></span> {{ risk.limited }} Limited &nbsp;
+        <span class="dot dot--minimal"></span> {{ risk.minimal }} Minimal
+      </div>
+    </section>
+  }
+
+  <!-- High-Risk Systems — RiskBadge @Input/@Output demo -->
+  <section class="section">
+    <h2>High Risk Systems</h2>
+    @if (highRisk$ | async; as systems) {
+      @if (systems.length === 0) {
+        <p class="empty">No high-risk systems detected.</p>
+      } @else {
+        <div class="system-list">
+          @for (s of systems; track trackBySystemId($index, s)) {
+            <div class="system-card">
+              <div class="system-name">{{ s.name }}</div>
+              <div class="system-meta">{{ s.vendor }} · {{ s.department }}</div>
+              <!-- app-risk-badge: @Input level, @Output badgeClicked -->
+              <app-risk-badge [level]="s.riskLevel" (badgeClicked)="onBadgeClick(s.name)" />
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- DSR Queue preview -->
+  <section class="section">
+    <h2>Recent DSR Requests</h2>
+    @if (requests$ | async; as requests) {
+      <table class="data-table">
+        <thead>
+          <tr><th>Requester</th><th>Type</th><th>Status</th><th>Due</th></tr>
+        </thead>
+        <tbody>
+          @for (r of requests.slice(0,4); track r.id) {
+            <tr>
+              <td>{{ r.requesterName }}</td>
+              <td><span class="tag">{{ r.type }}</span></td>
+              <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
+              <td>{{ r.dueDate | date:'mediumDate' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <a routerLink="/dsr" class="view-all">View all DSRs →</a>
+  </section>
+</div>

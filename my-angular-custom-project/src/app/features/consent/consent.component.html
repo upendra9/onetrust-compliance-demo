@@ -1,0 +1,118 @@
+<div class="consent-page">
+  <h1>Consent Manager</h1>
+  <p class="subtitle">Configure cookie banner · Angular Reactive Forms demo</p>
+
+  <div class="layout">
+    <!-- Left: Form -->
+    <div class="form-panel">
+      <h2>Banner Configuration</h2>
+      <form [formGroup]="bannerForm" (ngSubmit)="onSave()">
+
+        <div class="field">
+          <label>Banner Title *</label>
+          <input formControlName="title" placeholder="We Value Your Privacy" />
+          @if (f['title'].invalid && f['title'].touched) {
+            <span class="error">Title is required (min 5 chars)</span>
+          }
+        </div>
+
+        <div class="field">
+          <label>Description *</label>
+          <textarea formControlName="description" rows="3"></textarea>
+          @if (f['description'].invalid && f['description'].touched) {
+            <span class="error">Description is required</span>
+          }
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Accept Button Label *</label>
+            <input formControlName="acceptLabel" />
+          </div>
+          <div class="field">
+            <label>Reject Button Label *</label>
+            <input formControlName="rejectLabel" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Position</label>
+            <select formControlName="position">
+              <option value="bottom">Bottom Bar</option>
+              <option value="top">Top Bar</option>
+              <option value="modal">Modal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Theme</label>
+            <select formControlName="theme">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field checkbox-field">
+          <label>
+            <input type="checkbox" formControlName="showCategories" />
+            Show category toggles
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary"
+                  [disabled]="bannerForm.invalid">Save Configuration</button>
+          <button type="button" class="btn btn--secondary" (click)="onReset()">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right: Live Preview -->
+    <div class="preview-panel">
+      <h2>Live Preview</h2>
+      @if (preview) {
+        <div class="banner-preview"
+             [class.banner-preview--dark]="preview.theme === 'dark'"
+             [class.banner-preview--modal]="preview.position === 'modal'">
+          <strong>{{ preview.title }}</strong>
+          <p>{{ preview.description }}</p>
+          @if (preview.showCategories) {
+            <div class="categories">
+              <label><input type="checkbox" checked disabled /> Functional (Required)</label>
+              <label><input type="checkbox" /> Analytics</label>
+              <label><input type="checkbox" /> Marketing</label>
+            </div>
+          }
+          <div class="banner-actions">
+            <button class="btn btn--primary">{{ preview.acceptLabel }}</button>
+            <button class="btn btn--secondary">{{ preview.rejectLabel }}</button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Consent Records Table -->
+  <section class="records-section">
+    <h2>Current Consent Records</h2>
+    @if (records$ | async; as records) {
+      <table class="data-table">
+        <thead>
+          <tr><th>Category</th><th>Status</th><th>Domain</th><th>Last Updated</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          @for (r of records; track r.id) {
+            <tr>
+              <td>{{ r.category }}</td>
+              <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
+              <td>{{ r.domain }}</td>
+              <td>{{ r.lastUpdated | date:'short' }}</td>
+              <td><button class="btn-link">Edit</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

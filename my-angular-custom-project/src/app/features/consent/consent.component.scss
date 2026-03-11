@@ -1,0 +1,67 @@
+.consent-page { padding: 24px; }
+h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
+.subtitle { color: #718096; margin: 0 0 24px; font-size: 14px; }
+
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+
+.form-panel, .preview-panel {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;
+  h2 { font-size: 16px; font-weight: 600; color: #1a1f36; margin: 0 0 16px; }
+}
+
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px;
+  label { font-size: 13px; font-weight: 600; color: #4a5568; }
+  input, textarea, select {
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; font-size: 14px;
+    transition: border-color .15s;
+    &:focus { outline: none; border-color: #00a651; }
+    &.ng-invalid.ng-touched { border-color: #e53e3e; }
+  }
+}
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.checkbox-field label { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+
+.error { color: #e53e3e; font-size: 12px; }
+
+.form-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+.btn {
+  padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+  &--primary { background: #00a651; color: #fff; &:hover { background: #008a45; } &:disabled { opacity: .5; cursor: not-allowed; } }
+  &--secondary { background: #edf2f7; color: #4a5568; &:hover { background: #e2e8f0; } }
+}
+
+.banner-preview {
+  border: 2px dashed #e2e8f0; border-radius: 8px; padding: 20px;
+  background: #f8f9fa; font-size: 14px;
+  strong { display: block; font-size: 16px; margin-bottom: 8px; color: #1a1f36; }
+  p { color: #4a5568; margin: 0 0 12px; }
+  &--dark { background: #1a1f36; strong { color: #fff; } p { color: #a0aec0; } }
+}
+
+.categories { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;
+  label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+}
+
+.banner-actions { display: flex; gap: 8px; }
+
+.records-section {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px;
+  h2 { font-size: 16px; font-weight: 600; color: #1a1f36; margin: 0 0 16px; }
+}
+
+.data-table {
+  width: 100%; border-collapse: collapse; font-size: 14px;
+  th { text-align: left; padding: 8px 12px; background: #f8f9fa; color: #4a5568; font-weight: 600; }
+  td { padding: 8px 12px; border-top: 1px solid #e2e8f0; }
+}
+
+.status {
+  padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;
+  &--active    { background: #c6f6d5; color: #276749; }
+  &--opted-out { background: #fed7d7; color: #c53030; }
+  &--pending   { background: #fefcbf; color: #744210; }
+}
+
+.btn-link { background: none; border: none; color: #00a651; cursor: pointer; font-size: 13px; font-weight: 600; padding: 0; }

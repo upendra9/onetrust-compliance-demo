@@ -1,0 +1,12 @@
+<!-- APP SHELL ─────────────────────────────────────────────────────────────── -->
+<!-- Header: (menuToggled) @Output → onMenuToggle() in AppComponent           -->
+<!-- Sidebar: [isOpen] @Input ← sidebarOpen property                          -->
+<!-- router-outlet: renders the active lazy-loaded route component             -->
+
+<app-header (menuToggled)="onMenuToggle()"></app-header>
+
+<app-sidebar [isOpen]="sidebarOpen"></app-sidebar>
+
+<main class="main-content" [class.main-content--expanded]="!sidebarOpen">
+  <router-outlet></router-outlet>
+</main>

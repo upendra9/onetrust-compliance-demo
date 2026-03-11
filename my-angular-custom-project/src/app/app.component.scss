@@ -1,0 +1,11 @@
+.main-content {
+  margin-top: 60px;          /* below fixed header */
+  margin-left: 220px;        /* beside open sidebar */
+  min-height: calc(100vh - 60px);
+  background: #f4f4f6;
+  transition: margin-left .2s ease;
+
+  &--expanded {
+    margin-left: 56px;       /* beside collapsed sidebar */
+  }
+}

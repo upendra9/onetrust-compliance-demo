@@ -1,0 +1,92 @@
+<div class="dsr-page">
+  <div class="page-header">
+    <div>
+      <h1>Data Subject Requests</h1>
+      <p class="subtitle">GDPR · CCPA · LGPD — DSR Workflow</p>
+    </div>
+    <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
+  </div>
+
+  <!-- New Request Form (shown/hidden via showForm flag) -->
+  @if (showForm) {
+    <div class="form-panel">
+      <h2>Submit New DSR</h2>
+      <form [formGroup]="newRequestForm" (ngSubmit)="onSubmit()">
+        <div class="field-row">
+          <div class="field">
+            <label>Full Name *</label>
+            <input formControlName="requesterName" placeholder="Jane Doe" />
+            @if (f['requesterName'].invalid && f['requesterName'].touched) {
+              <span class="error">Name is required</span>
+            }
+          </div>
+          <div class="field">
+            <label>Email *</label>
+            <input formControlName="requesterEmail" type="email" placeholder="jane@example.com" />
+            @if (f['requesterEmail'].invalid && f['requesterEmail'].touched) {
+              <span class="error">Valid email required</span>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <label>Request Type *</label>
+          <select formControlName="type">
+            <option [value]="DsrType.Access">Access</option>
+            <option [value]="DsrType.Deletion">Deletion (Right to Erasure)</option>
+            <option [value]="DsrType.Rectification">Rectification</option>
+            <option [value]="DsrType.Portability">Data Portability</option>
+            <option [value]="DsrType.OptOut">Opt-Out</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea formControlName="notes" rows="2" placeholder="Additional context..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Submit Request</button>
+          <button type="button" class="btn btn--secondary" (click)="closeForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Requests Table -->
+  @if (requests$ | async; as requests) {
+    <div class="requests-panel">
+      <div class="table-header">
+        <span>{{ requests.length }} total requests</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Requester</th><th>Type</th>
+            <th>Status</th><th>Due Date</th><th>Assigned</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of requests; track trackById($index, r)) {
+            <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today">
+              <td class="id-cell">{{ r.id }}</td>
+              <td>
+                <div class="requester-name">{{ r.requesterName }}</div>
+                <div class="requester-email">{{ r.requesterEmail }}</div>
+              </td>
+              <td><span class="tag">{{ r.type }}</span></td>
+              <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
+              <td>{{ r.dueDate | date:'mediumDate' }}</td>
+              <td>{{ r.assignedTo }}</td>
+              <td>
+                @if (r.status === DsrStatus.Submitted || r.status === DsrStatus.InProgress) {
+                  <button class="btn-action btn-action--complete"
+                          (click)="updateStatus(r.id, DsrStatus.Completed)">
+                    Complete
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
