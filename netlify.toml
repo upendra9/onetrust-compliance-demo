@@ -5,6 +5,15 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# Only deploy the main branch.
+# For all other branch pushes and PR previews, the ignore command exits 1
+# (non-zero = Netlify skips the build entirely).
+[context.branch-deploy]
+  ignore = "exit 1"
+
+[context.deploy-preview]
+  ignore = "exit 1"
+
 [[redirects]]
   from   = "/*"
   to     = "/index.html"
