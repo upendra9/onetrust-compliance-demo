@@ -83,6 +83,44 @@ What each section of the platform achieves from a business perspective:
 
 ---
 
+## 🔄 The Lifecycle of a Privacy Event (Storytelling Flow)
+
+Use this diagram to talk through the **End-to-End narrative** of the platform.
+
+```mermaid
+flowchart LR
+    A["1. User Action"] -->|Opt-out| B["2. Consent Update"]
+    B -->|Publish Event| C(("3. Kafka Bus"))
+    C -->|Async Consume| D["4. DSR Linking"]
+    D -->|Audit Log| E["5. Compliance State"]
+    
+    subgraph FRONTEND ["User Experience"]
+    A
+    B
+    end
+    
+    subgraph BACKEND ["Automation & Logic"]
+    C
+    D
+    end
+    
+    subgraph STORAGE ["Final State"]
+    E
+    end
+
+    style A fill:#fff9c4,stroke:#fbc02d
+    style C fill:#fff3e0,stroke:#e65100,stroke-width:4px
+    style E fill:#f1f8e9,stroke:#558b2f
+```
+
+### How to talk about this flow:
+1.  **The Trigger:** "It starts with a user choice. When someone opts out of tracking in our **Angular Frontend**, we don't just change a checkbox; we trigger a compliance workflow."
+2.  **The Event:** "The update is sent to the **Consent Service**, which persists it and immediately publishes a `consent.updated` event to the **Kafka Bus**."
+3.  **The Reaction:** "The **DSR Service** is listening. It automatically notices the change and links it to any pending deletion requests for that user, ensuring we honor their 'Right to be Forgotten' asynchronously."
+4.  **The Result:** "This creates a verifiable **Audit Log** in our database, moving the system into a compliant state without manual intervention."
+
+---
+
 ## 🎥 Interview Demo Walkthrough (Live Flow)
 
 Use these steps to demonstrate the full-stack event-driven capabilities.
