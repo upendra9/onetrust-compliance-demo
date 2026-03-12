@@ -1,6 +1,19 @@
-# MyAngularCustomProject
+# my-angular-custom-project
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.19.
+OneTrust-style Privacy & AI Governance dashboard — Angular 17 prototype covering all 13 Angular concepts from the JD.
+
+**Live:** https://monumental-kataifi-2636d6.netlify.app/
+
+---
+
+## Diagrams
+
+| Diagram | What it shows |
+|---------|--------------|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 100k-foot view — Bootstrap → Router → Pages → Services → Data (3 simple diagrams) |
+| [docs/diagrams.md](docs/diagrams.md) | Detailed file-level architecture + full runtime sequence diagram |
+
+---
 
 ## Development server
 

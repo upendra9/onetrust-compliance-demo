@@ -8,28 +8,28 @@
 
 ```mermaid
 flowchart TD
-    User(["👤 User\nOpens Browser"]) --> App
+    User(["👤 User<br/>Opens Browser"]) --> App
 
     subgraph App["Angular SPA — my-angular-custom-project"]
-        Boot["Bootstrap\nmain.ts + app.config.ts\nWires up the whole app"] --> Router
+        Boot["Bootstrap<br/>main.ts + app.config.ts<br/>Wires up the whole app"] --> Router
 
-        Router["Router + Guard\napp.routes.ts + auth.guard.ts\nDecides which page to show"] --> Pages
+        Router["Router + Guard<br/>app.routes.ts + auth.guard.ts<br/>Decides which page to show"] --> Pages
 
         subgraph Pages["Feature Pages — loaded on demand"]
-            P1["Dashboard\nSummary stats"]
-            P2["Consent Manager\nForm + live preview"]
-            P3["AI Governance\nRisk tracking"]
-            P4["DSR Workflow\nData subject requests"]
+            P1["Dashboard<br/>Summary stats"]
+            P2["Consent Manager<br/>Form + live preview"]
+            P3["AI Governance<br/>Risk tracking"]
+            P4["DSR Workflow<br/>Data subject requests"]
         end
 
         Pages --> State
 
-        State["Services & State\nBehaviorSubject — holds app data\nEmits updates to all subscribers"] --> Data
+        State["Services and State<br/>BehaviorSubject holds app data<br/>Emits updates to all subscribers"] --> Data
 
-        Data["HTTP + Mock Data\nauth-interceptor.ts adds headers\ndsr-mock.json = sample records"]
+        Data["HTTP + Mock Data<br/>auth-interceptor.ts adds headers<br/>dsr-mock.json = sample records"]
     end
 
-    App --> UI(["🖥️ Rendered UI\nHeader · Sidebar · Page Content"])
+    App --> UI(["🖥️ Rendered UI<br/>Header · Sidebar · Page Content"])
 
     style Boot fill:#1a73e8,color:#fff
     style Router fill:#e65100,color:#fff
@@ -44,12 +44,12 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Shell["Shell Layout\nHeader + Sidebar\n+ router-outlet"]
+    Shell["Shell Layout<br/>Header + Sidebar<br/>router-outlet"]
 
-    Shell --> D["Dashboard\nStats from all services\nasync pipe + OnPush CD"]
-    Shell --> C["Consent Manager\nReactive Form\nLive banner preview"]
-    Shell --> A["AI Governance\nRisk filter + badges\nBehaviorSubject state"]
-    Shell --> R["DSR Workflow\nHTTP call on load\nRoute query params"]
+    Shell --> D["Dashboard<br/>Stats from all services<br/>async pipe + OnPush CD"]
+    Shell --> C["Consent Manager<br/>Reactive Form<br/>Live banner preview"]
+    Shell --> A["AI Governance<br/>Risk filter + badges<br/>BehaviorSubject state"]
+    Shell --> R["DSR Workflow<br/>HTTP call on load<br/>Route query params"]
 
     style Shell fill:#4a148c,color:#fff
     style D fill:#1b5e20,color:#fff
@@ -64,13 +64,13 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    L1["BROWSER\nindex.html — entry point"]
-    L2["BOOTSTRAP\nmain.ts bootstraps the app\napp.config.ts registers providers"]
-    L3["ROUTING\napp.routes.ts — 4 lazy routes\nauth.guard.ts — access control"]
-    L4["SHELL\napp.component — header + sidebar + outlet"]
-    L5["FEATURE COMPONENTS\ndashboard · consent · ai-governance · dsr"]
-    L6["SERVICES\nconsent.service · ai-governance.service\ndsr.service · notification.service"]
-    L7["DATA LAYER\nBehaviorSubject state · HTTP · mock JSON"]
+    L1["BROWSER<br/>index.html — entry point"]
+    L2["BOOTSTRAP<br/>main.ts bootstraps the app<br/>app.config.ts registers providers"]
+    L3["ROUTING<br/>app.routes.ts — 4 lazy routes<br/>auth.guard.ts — access control"]
+    L4["SHELL<br/>app.component — header + sidebar + outlet"]
+    L5["FEATURE COMPONENTS<br/>dashboard · consent · ai-governance · dsr"]
+    L6["SERVICES<br/>consent.service · ai-governance.service<br/>dsr.service · notification.service"]
+    L7["DATA LAYER<br/>BehaviorSubject state · HTTP · mock JSON"]
 
     L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
 
