@@ -18,9 +18,11 @@ export class DsrService {
   private http = inject(HttpClient);
   private apiMode = inject(ApiModeService);
 
-  private requestsSubject     = new BehaviorSubject<DsrRequest[]>(this.seedData());
+  // Live mode starts empty — data only arrives from the real backend
+  // Mock mode pre-seeds so the UI is never blank during demos
+  private requestsSubject     = new BehaviorSubject<DsrRequest[]>(this.apiMode.isLive ? [] : this.seedData());
   private backendDownSubject  = new BehaviorSubject<string | null>(null);
-  private kafkaEventsSubject  = new BehaviorSubject<KafkaEvent[]>(this.seedKafkaEvents());
+  private kafkaEventsSubject  = new BehaviorSubject<KafkaEvent[]>(this.apiMode.isLive ? [] : this.seedKafkaEvents());
 
   requests$:     Observable<DsrRequest[]> = this.requestsSubject.asObservable();
   // Emits a human-readable error message when live backend is unreachable, null when healthy
@@ -69,14 +71,11 @@ export class DsrService {
       }),
       map(raw => raw as DsrRequest[]),
       catchError(err => {
-        const msg = `Live backend unreachable (${environment.dsrServiceUrl}) — ${err.message ?? err.status ?? 'connection refused'}. Showing mock data instead.`;
+        const msg = `Live backend unreachable (${environment.dsrServiceUrl}) — ${err.message ?? err.status ?? 'connection refused'}.`;
         console.warn('[DsrService]', msg);
-        this.backendDownSubject.next(msg); // ← component will display this prominently
-        // Still show mock data so the page isn't blank, but the banner makes it clear what happened
-        return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
-          tap(data => this.requestsSubject.next(data)),
-          catchError(() => of(this.seedData()))
-        );
+        this.backendDownSubject.next(msg);
+        this.requestsSubject.next([]); // clear — no mock data in live mode
+        return of([]);
       })
     );
   }
@@ -135,7 +134,8 @@ export class DsrService {
       tap(events => this.kafkaEventsSubject.next(events)),
       catchError(err => {
         console.warn('[DsrService] Failed to load Kafka events:', err.message);
-        return of(this.kafkaEventsSubject.getValue());
+        this.kafkaEventsSubject.next([]); // clear — no mock data in live mode
+        return of([]);
       })
     );
   }
