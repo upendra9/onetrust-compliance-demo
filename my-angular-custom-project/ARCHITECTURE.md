@@ -7,35 +7,18 @@
 ## How the App Works (High Level)
 
 ```mermaid
-flowchart TD
-    User(["👤 User<br/>Opens Browser"]) --> App
+flowchart LR
+    U["👤 User"] --> B["App Loads"]
+    B --> R["Router picks a Page"]
+    R --> P["Page renders"]
+    P --> S["Service provides data"]
+    S --> U
 
-    subgraph App["Angular SPA — my-angular-custom-project"]
-        Boot["Bootstrap<br/>main.ts + app.config.ts<br/>Wires up the whole app"] --> Router
-
-        Router["Router + Guard<br/>app.routes.ts + auth.guard.ts<br/>Decides which page to show"] --> Pages
-
-        subgraph Pages["Feature Pages — loaded on demand"]
-            P1["Dashboard<br/>Summary stats"]
-            P2["Consent Manager<br/>Form + live preview"]
-            P3["AI Governance<br/>Risk tracking"]
-            P4["DSR Workflow<br/>Data subject requests"]
-        end
-
-        Pages --> State
-
-        State["Services and State<br/>BehaviorSubject holds app data<br/>Emits updates to all subscribers"] --> Data
-
-        Data["HTTP + Mock Data<br/>auth-interceptor.ts adds headers<br/>dsr-mock.json = sample records"]
-    end
-
-    App --> UI(["🖥️ Rendered UI<br/>Header · Sidebar · Page Content"])
-
-    style Boot fill:#1a73e8,color:#fff
-    style Router fill:#e65100,color:#fff
-    style Pages fill:#1b5e20,color:#fff
-    style State fill:#4a148c,color:#fff
-    style Data fill:#37474f,color:#fff
+    style U fill:#455a64,color:#fff
+    style B fill:#1a73e8,color:#fff
+    style R fill:#e65100,color:#fff
+    style P fill:#1b5e20,color:#fff
+    style S fill:#4a148c,color:#fff
 ```
 
 ---
