@@ -8,8 +8,8 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { AiGovernanceService } from '../../core/services/ai-governance.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ApiModeService }      from '../../core/services/api-mode.service';
 import { RiskBadgeComponent }  from '../../shared/components/risk-badge/risk-badge.component';
-import { RiskLevelPipe }       from '../../shared/pipes/risk-level.pipe';
 import { AiSystem, RiskLevel } from '../../core/models/ai-system.model';
 
 @Component({
@@ -23,6 +23,7 @@ import { AiSystem, RiskLevel } from '../../core/models/ai-system.model';
 export class AiGovernanceComponent implements OnInit, OnDestroy {
   private aiSvc    = inject(AiGovernanceService);
   private notifSvc = inject(NotificationService);
+  readonly apiMode = inject(ApiModeService);
   private destroy$ = new Subject<void>();
 
   systems$     = this.aiSvc.systems$;
