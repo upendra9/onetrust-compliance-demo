@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   # ── Kafka Infrastructure ────────────────────────────────────────────────────
   zookeeper:
@@ -78,6 +76,18 @@ services:
       - kafka
       - mongodb
     restart: on-failure
+
+  # ── Kafka UI (monitoring) ────────────────────────────────────────────────────
+  # Browse topics, messages, and consumer group offsets at http://localhost:8080
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      - kafka
 
 volumes:
   mongo_data:
