@@ -70,6 +70,34 @@ flowchart TB
 
 ---
 
+## 🎥 Interview Demo Walkthrough (Live Flow)
+
+Use these steps to demonstrate the full-stack event-driven capabilities.
+
+### 1. Prerequisites
+- **Start Backend:** `./backend/start.sh`
+- **Open Dashboard (Live):** [http://localhost:4200?api=live](http://localhost:4200?api=live)
+- **Open Kafka UI:** [Messages on `consent.updated`](http://localhost:8080/ui/clusters/local/topics/consent.updated/messages)
+
+### 2. The Flow (3 Minutes)
+1.  **Step 1: The Consent Action**
+    *   Go to the [Consent Manager](http://localhost:4200/consent?api=live).
+    *   Find the **Analytics** record (Alice Johnson).
+    *   Click **Toggle Status** to change it to `opted-out`.
+2.  **Step 2: The Event (Kafka)**
+    *   Switch to the **Kafka UI** tab.
+    *   Observe the new message with Alice's email published by the `consent-service`.
+3.  **Step 3: The Coordination (DSR)**
+    *   Check the [DSR API List](http://localhost:3002/api/dsrs).
+    *   Verify that Alice Johnson's DSR now has a `linkedConsentId` populated.
+    *   **Talking Point:** "The DSR service reacted to the Kafka event asynchronously to link the privacy request."
+
+### 3. The Resilience Check
+*   Stop the Docker containers and refresh the Angular app.
+*   **Talking Point:** "Even with the backend down, the UI remains functional thanks to the **Graceful Fallback** to mock JSON."
+
+---
+
 ## 🚀 Quick Start
 ...
 ```bash
