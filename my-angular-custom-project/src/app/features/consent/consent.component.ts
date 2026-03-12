@@ -8,7 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { ConsentService }      from '../../core/services/consent.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { BannerConfig }        from '../../core/models/consent.model';
+import { BannerConfig, ConsentRecord, ConsentStatus } from '../../core/models/consent.model';
 
 @Component({
   selector: 'app-consent',
@@ -73,6 +73,15 @@ export class ConsentComponent implements OnInit, OnDestroy {
       showCategories: true, position: 'bottom', theme: 'light',
     });
     this.notifSvc.info('Form reset to defaults.');
+  }
+
+  onToggleStatus(record: ConsentRecord): void {
+    const newStatus = record.status === ConsentStatus.Active 
+      ? ConsentStatus.Opted_Out 
+      : ConsentStatus.Active;
+    
+    this.consentSvc.updateStatus(record.id, newStatus);
+    this.notifSvc.info(`Status updated to ${newStatus} for ${record.category}`);
   }
 
   // Convenience getter for template validation access
