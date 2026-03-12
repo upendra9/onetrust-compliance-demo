@@ -93,11 +93,16 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, domain = DEFAULT_DOMAIN, previousStatus } = req.body;
+    const { status, domain = DEFAULT_DOMAIN, previousStatus, requesterEmail } = req.body;
+
+    const updateData = { status };
+    if (requesterEmail) {
+      updateData.requesterEmail = requesterEmail;
+    }
 
     const record = await Consent.findByIdAndUpdate(
       id,
-      { status },
+      updateData,
       { new: true } // return the updated document, not the original
     );
 

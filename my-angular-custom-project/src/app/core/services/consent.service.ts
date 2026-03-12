@@ -59,6 +59,7 @@ export class ConsentService {
           ...r,
           id: r._id ?? r.id,
           lastUpdated: r.updatedAt ? new Date(r.updatedAt) : new Date(),
+          requesterEmail: r.requesterEmail,
         }));
         this.recordsSubject.next(normalized);
       }),
@@ -116,6 +117,7 @@ export class ConsentService {
         status,
         domain: previous?.domain ?? 'onetrust.com',
         previousStatus: previous?.status,
+        requesterEmail: previous?.requesterEmail,
       }).subscribe({
         error: (err) => console.warn('[ConsentService] Sync to backend failed (kept local):', err.message),
       });
@@ -130,7 +132,7 @@ export class ConsentService {
 
   private seedData(): ConsentRecord[] {
     return [
-      { id: '1', category: ConsentCategory.Analytics,   status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
+      { id: '1', category: ConsentCategory.Analytics,   status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'alice@example.com' },
       { id: '2', category: ConsentCategory.Marketing,   status: ConsentStatus.Opted_Out, domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
       { id: '3', category: ConsentCategory.Functional,  status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
       { id: '4', category: ConsentCategory.SocialMedia, status: ConsentStatus.Pending,   domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },

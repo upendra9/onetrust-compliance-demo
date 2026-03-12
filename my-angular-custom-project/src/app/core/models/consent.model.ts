@@ -21,6 +21,7 @@ export interface ConsentRecord {
   domain: string;
   lastUpdated: Date;
   expiresAt: Date | null;
+  requesterEmail?: string;
 }
 
 export interface BannerConfig {

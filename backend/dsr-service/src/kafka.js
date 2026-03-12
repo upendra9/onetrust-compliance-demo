@@ -51,6 +51,7 @@ async function startConsumer() {
       // When a consent is opted-out, check if there's a pending deletion DSR
       // for the same requester. If so, link the consent event to the DSR.
       // This simulates cross-service coordination via events (not direct HTTP calls).
+      console.log(`[Kafka] Processing payload: status=${event.payload.status}, email=${event.payload.requesterEmail}`);
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
