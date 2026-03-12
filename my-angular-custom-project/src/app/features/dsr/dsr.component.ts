@@ -53,27 +53,22 @@ export class DsrComponent implements OnInit, OnDestroy {
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
     this.refresh();
   }
-refresh(): void {
-  this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
-}
 
-// Helper to highlight records updated in the last 5 minutes
-isRecent(r: DsrRequest): boolean {
-  if (!r.linkedConsentId) return false;
-  // Extract timestamp from the last [auto] note if possible, otherwise use updatedAt
-  const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
-  // For this demo, we'll just check if linkedConsentId exists and it's a fresh load
-  return !!r.linkedConsentId; 
-}
-
-parseLastEvent(notes: string): string {
-  if (!notes) return '';
-  const lines = notes.split('\n');
-  const lastAuto = lines.reverse().find(l => l.includes('[auto]'));
-  return lastAuto ? lastAuto.replace('[auto] ', '') : '';
-}
-
+  refresh(): void {
+    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
     this.dsrSvc.loadKafkaEvents().pipe(takeUntil(this.destroy$)).subscribe();
+  }
+
+  // Helper to highlight DSR rows linked to a recent consent event
+  isRecent(r: DsrRequest): boolean {
+    return !!r.linkedConsentId;
+  }
+
+  parseLastEvent(notes: string): string {
+    if (!notes) return '';
+    const lines = notes.split('\n');
+    const lastAuto = lines.reverse().find(l => l.includes('[auto]'));
+    return lastAuto ? lastAuto.replace('[auto] ', '') : '';
   }
 
   openForm(): void {

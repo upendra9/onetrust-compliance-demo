@@ -188,12 +188,18 @@
               <td><span class="status-pill status--{{ r.status }}">{{ r.status | titlecase }}</span></td>
               <td>{{ r.domain }}</td>
               <td>{{ r.lastUpdated | date:'short' }}</td>
-              <td>
-                <button class="btn-link" 
+              <td class="action-cell">
+                <button class="btn-link"
                         (click)="onToggleStatus(r)"
                         [disabled]="r.category === 'functional'">
-                  Toggle Status
+                  Toggle
                 </button>
+                @if (isLive) {
+                  <button class="btn-link btn-link--danger"
+                          (click)="onDelete(r.id)">
+                    Delete
+                  </button>
+                }
               </td>
             </tr>
           }

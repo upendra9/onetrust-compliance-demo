@@ -115,6 +115,18 @@ export class ConsentService {
     }
   }
 
+  // ── delete ───────────────────────────────────────────────────────────────
+  // Removes record from local BehaviorSubject immediately.
+  // In live mode, also fires DELETE to consent-service to persist removal.
+  delete(id: string): void {
+    this.recordsSubject.next(this.recordsSubject.getValue().filter(r => r.id !== id));
+    if (this.apiMode.isLive) {
+      this.http.delete(`${environment.consentServiceUrl}/api/consents/${id}`).subscribe({
+        error: (err) => console.warn('[ConsentService] DELETE to backend failed:', err.message),
+      });
+    }
+  }
+
   // ── updateStatus ─────────────────────────────────────────────────────────
   // Always updates local BehaviorSubject first (instant UI response — no flicker).
   // In live mode, also fires a background PUT to consent-service which:

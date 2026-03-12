@@ -122,7 +122,9 @@ h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
   &--pending   { background: #fefcbf; color: #744210; }
 }
 
-.btn-link { 
-  background: none; border: none; color: #00a651; cursor: pointer; font-size: 13px; font-weight: 600; padding: 0; 
+.btn-link {
+  background: none; border: none; color: #00a651; cursor: pointer; font-size: 13px; font-weight: 600; padding: 0;
   &:disabled { color: #cbd5e0; cursor: not-allowed; }
+  &--danger { color: #e53e3e; margin-left: 10px; }
 }
+.action-cell { display: flex; align-items: center; gap: 4px; }

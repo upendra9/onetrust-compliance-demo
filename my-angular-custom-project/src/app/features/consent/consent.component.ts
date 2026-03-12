@@ -119,6 +119,11 @@ export class ConsentComponent implements OnInit, OnDestroy {
     this.addForm.reset({ id: crypto.randomUUID(), category: ConsentCategory.Analytics, status: ConsentStatus.Active, domain: 'onetrust.com', requesterEmail: '' });
   }
 
+  onDelete(id: string): void {
+    this.consentSvc.delete(id);
+    this.notifSvc.info('Record deleted.');
+  }
+
   onToggleStatus(record: ConsentRecord): void {
     const newStatus = record.status === ConsentStatus.Active 
       ? ConsentStatus.Opted_Out 
