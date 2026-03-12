@@ -72,12 +72,27 @@
 
 .data-table {
   width: 100%; border-collapse: collapse; font-size: 13px;
-  th { text-align: left; padding: 8px 10px; background: #f8f9fa; color: #4a5568; font-weight: 600; white-space: nowrap; }
-  td { padding: 8px 10px; border-top: 1px solid #e2e8f0; vertical-align: middle; }
+  th { text-align: left; padding: 12px 10px; background: #f8f9fa; color: #4a5568; font-weight: 600; white-space: nowrap; border-bottom: 2px solid #e2e8f0; }
+  td { padding: 12px 10px; border-top: 1px solid #e2e8f0; vertical-align: middle; }
   tr.overdue td { background: #fff5f5; }
+  tr.row-highlight td { background: #fffaf0; }
 }
 
-.id-cell { font-family: monospace; font-size: 11px; color: #718096; }
+.activity-cell { max-width: 250px; }
+.activity-text { font-size: 11px; color: #4a5568; font-style: italic; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pulse-badge {
+  display: inline-block; background: #ed8936; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 10px;
+  margin-bottom: 4px; animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(237, 137, 54, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(237, 137, 54, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(237, 137, 54, 0); }
+}
+
+.id-cell { font-family: monospace; font-size: 11px; color: #a0aec0; }
 
 .requester-name  { font-weight: 600; }
 .requester-email { font-size: 11px; color: #718096; margin-bottom: 4px; }

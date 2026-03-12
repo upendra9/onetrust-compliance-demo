@@ -76,27 +76,41 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>ID</th><th>Requester</th><th>Type</th>
-            <th>Status</th><th>Due Date</th><th>Assigned</th><th>Actions</th>
+            <th>ID</th>
+            <th>Requester</th>
+            <th>Type</th>
+            <th>Linked?</th>
+            <th>Compliance Activity</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (r of requests; track trackById($index, r)) {
-            <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today">
-              <td class="id-cell">{{ r.id }}</td>
+            <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today"
+                [class.row-highlight]="isRecent(r)">
+              <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
               <td>
                 <div class="requester-name">{{ r.requesterName }}</div>
                 <div class="requester-email">{{ r.requesterEmail }}</div>
-                @if (r.linkedConsentId) {
-                  <span class="badge badge--linked" [title]="r.notes">
-                    🔗 Linked to Consent
-                  </span>
-                }
               </td>
               <td><span class="tag">{{ r.type }}</span></td>
+              <td>
+                @if (r.linkedConsentId) {
+                  <span class="badge badge--linked">🔗 LINKED</span>
+                } @else {
+                  <span class="dash">---</span>
+                }
+              </td>
+              <td class="activity-cell">
+                @if (isRecent(r)) {
+                  <span class="pulse-badge">⚡ NEW</span>
+                }
+                <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
+              </td>
               <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
               <td>{{ r.dueDate | date:'mediumDate' }}</td>
-              <td>{{ r.assignedTo }}</td>
               <td>
                 @if (r.status === DsrStatus.Submitted || r.status === DsrStatus.InProgress) {
                   <button class="btn-action btn-action--complete"
