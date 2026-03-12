@@ -1,0 +1,157 @@
+# OneTrust Privacy & AI Governance Dashboard
+
+An enterprise-grade privacy management platform demonstrating **Angular 19** standalone architecture and an **event-driven microservices** backend.
+
+---
+
+## 🏛️ Unified System Architecture (100,000-Foot View)
+
+This diagram shows how the **Angular Frontend** interacts with the **Microservices Backend** via a "Smart Service" layer that supports both Mock and Live data.
+
+```mermaid
+flowchart TB
+    User["User / Browser<br/>(Angular 19 Dashboard)"]
+
+    subgraph FRONTEND["Frontend Logic (Standalone)"]
+        direction TB
+        UI["UI Components<br/>(Dashboard, Consent, DSR, AI Gov)"]
+        MODE{API Mode Toggle}
+        MOCK_DATA["Local Mock Assets<br/>(JSON Files)"]
+    end
+
+    subgraph BACKEND["Backend Infrastructure (K8s / Docker Compose)"]
+        direction TB
+
+        subgraph SERVICES["Node.js Microservices"]
+            Consent["Consent Service<br/>(Port 3001)"]
+            DSR["DSR Service<br/>(Port 3002)"]
+        end
+
+        subgraph MESSAGING["Event Bus"]
+            Kafka["Apache Kafka<br/>(Topic: consent.updated)"]
+        end
+
+        subgraph STORAGE["Data & Cache"]
+            Mongo[("MongoDB<br/>(Persistent)")]
+            Redis[("Redis<br/>(Cache)")]
+        end
+    end
+
+    %% Frontend Internal Flow
+    User --> UI
+    UI --> MODE
+    MODE -->|Mock Mode| MOCK_DATA
+
+    %% Frontend to Backend Flow
+    MODE -->|Live Mode / Fallback| SERVICES
+
+    %% Backend Internal Flow
+    Consent <--> |Pub/Sub| Kafka
+    DSR <--> |Pub/Sub| Kafka
+
+    Consent --> Redis
+    Consent --> Mongo
+    DSR --> Mongo
+
+    %% Styling
+    style User fill:#455a64,color:#fff
+    style FRONTEND fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
+    style BACKEND fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style SERVICES fill:#bbdefb,stroke:#1976d2
+    style MESSAGING fill:#fff3e0,stroke:#e65100
+    style STORAGE fill:#f3e5f5,stroke:#7b1fa2
+```
+
+### High-Level Summary for Interview
+1.  **Smart Frontend:** Built with **Angular 19**, using a service-based architecture that toggles between **Mock JSON** and **Live REST APIs** (`?api=live`).
+2.  **Event-Driven Backend:** Two Node.js microservices decoupled by **Apache Kafka**. When a user updates consent, an event is fired, and the DSR service reacts asynchronously to link requests.
+3.  **High Performance:** Implements **Redis** as a read-through cache for the Consent Service and **MongoDB** for persistent storage.
+4.  **Resilient Design:** Features **Graceful Fallback**—if the backend is down, the frontend seamlessly switches to mock data to maintain a "zero-downtime" user experience.
+
+---
+
+## 🎥 Interview Demo Walkthrough (Live Flow)
+
+Use these steps to demonstrate the full-stack event-driven capabilities.
+
+### 1. Prerequisites
+- **Start Backend:** `./backend/start.sh`
+- **Open Dashboard (Live):** [http://localhost:4200?api=live](http://localhost:4200?api=live)
+- **Open Kafka UI:** [Messages on `consent.updated`](http://localhost:8080/ui/clusters/local/topics/consent.updated/messages)
+
+### 2. The Flow (3 Minutes)
+1.  **Step 1: The Consent Action**
+    *   Go to the [Consent Manager](http://localhost:4200/consent?api=live).
+    *   Find the **Analytics** record (Alice Johnson).
+    *   Click **Toggle Status** to change it to `opted-out`.
+2.  **Step 2: The Event (Kafka)**
+    *   Switch to the **Kafka UI** tab.
+    *   Observe the new message with Alice's email published by the `consent-service`.
+3.  **Step 3: The Coordination (DSR)**
+    *   Check the [DSR API List](http://localhost:3002/api/dsrs).
+    *   Verify that Alice Johnson's DSR now has a `linkedConsentId` populated.
+    *   **Talking Point:** "The DSR service reacted to the Kafka event asynchronously to link the privacy request."
+
+### 3. The Resilience Check
+*   Stop the Docker containers and refresh the Angular app.
+*   **Talking Point:** "Even with the backend down, the UI remains functional thanks to the **Graceful Fallback** to mock JSON."
+
+---
+
+## 🚀 Quick Start
+...
+```bash
+# 1. Start all backend infrastructure (Docker + Kafka + Redis + MongoDB)
+./backend/start.sh
+
+# 2. Start the Angular Dashboard
+cd my-angular-custom-project && npm install && ng serve
+```
+Open **[http://localhost:4200?api=live](http://localhost:4200?api=live)** to see the full stack in action.
+
+---
+
+## 📂 Project Structure
+
+This repository is organized into two primary sub-projects:
+
+| Component | Description | Guide |
+|-----------|-------------|-------|
+| **`my-angular-custom-project/`** | **Frontend:** Angular 19 Dashboard with AI Governance & Consent tools. | [Frontend Guide](./my-angular-custom-project/README.md) |
+| **`backend/`** | **Backend:** Event-driven Node.js microservices (Kafka, Redis, MongoDB). | [Backend Guide](./backend/README.md) |
+| **`archive/`** | **Legacy:** Planning documents, slide generators, and interview prep assets. | [View Archive](./archive/) |
+
+---
+
+## 🏛️ Core Architecture
+
+The platform uses a **Smart Service Layer** that allows the frontend to operate in two distinct modes without changing component code:
+
+1.  **Mock Mode (Default):** Runs standalone using bundled JSON assets.
+2.  **Live Mode (`?api=live`):** Connects to real microservices with automated fallback to mock data if the backend is unreachable.
+
+### Master Navigation & Documentation
+
+- **[Master Architecture Guide](./my-angular-custom-project/ARCHITECTURE.md)**: High-level overview of layers and features.
+- **[Detailed Technical Diagrams](./my-angular-custom-project/docs/diagrams.md)**: File-level bootstrap, runtime sequences, and data flow strategies.
+- **[API Reference](./backend/README.md#browser-urls-open-these-to-watch-data-flow-live)**: Local endpoints for Kafka UI, Consent Service, and DSR Service.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend:** Angular 19, RxJS (State Management), SCSS, Mermaid (Diagrams-as-Code).
+- **Messaging:** Apache Kafka (Event Bus for service-to-service communication).
+- **Cache:** Redis (Read-through cache for high-performance consent lookups).
+- **Database:** MongoDB (Persistent storage for Privacy & AI metadata).
+- **Orchestration:** Docker Compose & Kubernetes (deployment manifests included).
+
+---
+
+## 💡 Key Design Patterns
+- **Optimistic UI Updates:** Changes reflect instantly, syncing with the backend in the background.
+- **Graceful Fallback:** "Zero-downtime" DX—if the backend fails, the app automatically switches to mock data.
+- **Event-Driven Idempotency:** The DSR service handles Kafka events safely, preventing duplicate processing.
+
+---
+© 2026 OneTrust Preparation Project

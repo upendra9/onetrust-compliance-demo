@@ -10,13 +10,16 @@
   </div>
 
   <nav class="header-nav">
-    <a routerLink="/"              routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
-    <a routerLink="/consent"       routerLinkActive="active">Consent</a>
-    <a routerLink="/ai-governance" routerLinkActive="active">AI Governance</a>
-    <a routerLink="/dsr"           routerLinkActive="active">DSR</a>
+    <a routerLink="/"              queryParamsHandling="preserve" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Dashboard</a>
+    <a routerLink="/consent"       queryParamsHandling="preserve" routerLinkActive="active">Consent</a>
+    <a routerLink="/ai-governance" queryParamsHandling="preserve" routerLinkActive="active">AI Governance</a>
+    <a routerLink="/dsr"           queryParamsHandling="preserve" routerLinkActive="active">DSR</a>
   </nav>
 
   <div class="header-right">
+    <span class="mode-badge" [class.mode-badge--live]="apiMode.isLive">
+      {{ apiMode.isLive ? '🟢 LIVE' : '🟡 MOCK' }}
+    </span>
     <span class="version-badge">v202601.1.6</span>
     <div class="avatar">UK</div>
   </div>

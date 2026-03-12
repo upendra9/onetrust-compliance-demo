@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OneTrust — Interview Prep | Technical Analysis | March 2026</title>
+<style>
+  :root {
+    --navy:  #1A1F36;
+    --green: #00A651;
+    --white: #FFFFFF;
+    --gray:  #F4F4F6;
+    --red:   #E53E3E;
+    --amber: #D97706;
+    --text:  #2D2D2D;
+    --muted: #666;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    background: #000;
+    color: #aaa;
+    font-size: 12px;
+    padding: 6px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  #topbar .controls { display: flex; gap: 12px; align-items: center; }
+  #topbar button {
+    background: #333; border: none; color: #ccc;
+    padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
+  }
+  #topbar button:hover { background: #555; }
+  #slide-counter { font-weight: bold; color: #fff; }
+
+  /* ── SLIDE VIEWPORT ── */
+  #viewport {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── SLIDE ── */
+  .slide {
+    display: none;
+    width: 960px;
+    height: 540px;
+    background: var(--white);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    border-radius: 4px;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* ── TITLE BAR ── */
+  .title-bar {
+    background: var(--navy);
+    color: var(--white);
+    padding: 16px 28px 12px;
+    flex-shrink: 0;
+  }
+  .title-bar h1 { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .title-bar p  { font-size: 13px; opacity: 0.85; margin-top: 3px; }
+
+  /* ── SLIDE BODY ── */
+  .slide-body {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    padding: 16px 20px 30px;
+    gap: 16px;
+  }
+
+  /* ── FOOTER ── */
+  .slide-footer {
+    position: absolute;
+    bottom: 8px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #999;
+  }
+
+  /* ── STACK ROWS (Slides 1 & 4) ── */
+  .stack-rows { display: flex; flex-direction: column; gap: 6px; }
+  .stack-row { border-radius: 4px; overflow: hidden; }
+  .stack-label {
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--white);
+    text-transform: uppercase;
+  }
+  .stack-label.green { background: var(--green); }
+  .stack-label.navy  { background: var(--navy); }
+  .stack-content {
+    background: #f8f9fc;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: #333;
+    border: 1px solid #e0e4ef;
+    border-top: none;
+    line-height: 1.4;
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    background: var(--green);
+    color: white;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  /* ── KEY FINDINGS ── */
+  .findings-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    border-left: 3px solid var(--green);
+    padding-left: 8px;
+    margin-bottom: 10px;
+  }
+  .findings ul { list-style: none; padding: 0; }
+  .findings ul li {
+    padding: 5px 0 5px 14px;
+    font-size: 11.5px;
+    color: #333;
+    border-bottom: 1px solid #eee;
+    position: relative;
+    line-height: 1.4;
+  }
+  .findings ul li::before {
+    content: "•";
+    position: absolute; left: 0;
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  /* ── LCP BARS (Slide 2) ── */
+  .panel-header {
+    font-size: 12px; font-weight: 700;
+    color: var(--navy); margin-bottom: 10px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .lcp-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .lcp-label { font-size: 10px; color: #555; width: 76px; flex-shrink: 0; }
+  .lcp-bar { height: 22px; border-radius: 3px; }
+  .lcp-val { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .lcp-threshold {
+    border-top: 2px dashed var(--amber);
+    margin: 4px 0;
+    position: relative;
+  }
+  .lcp-threshold span {
+    position: absolute; top: -8px; left: 4px;
+    font-size: 9px; color: var(--amber); font-style: italic;
+    background: white; padding: 0 3px;
+  }
+
+  /* ── INP PANEL ── */
+  .inp-sub { font-size: 10px; color: #777; font-style: italic; margin-bottom: 8px; }
+  .inp-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .inp-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .inp-pct { font-size: 14px; font-weight: 700; width: 36px; }
+  .inp-lbl { font-size: 11px; color: #444; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border-radius: 5px;
+    padding: 8px 12px;
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 8px 0;
+  }
+  .callout.red   { border: 2px solid var(--red);   background: #fff5f5; color: #c0392b; }
+  .callout.green { border: 2px solid var(--green); background: #f0faf4; color: #1a6b3a; }
+
+  /* ── NUMBERED BULLETS ── */
+  .num-bullets { list-style: none; padding: 0; }
+  .num-bullets li {
+    display: flex; gap: 7px;
+    font-size: 10.5px; color: #333;
+    padding: 3px 0;
+    border-bottom: 1px solid #f0f0f0;
+    line-height: 1.35;
+  }
+  .num-bullets li .num {
+    color: var(--green); font-weight: 700;
+    flex-shrink: 0; width: 16px;
+  }
+
+  /* ── PRIORITY MATRIX (Slide 3) ── */
+  .matrix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+    flex: 1;
+    position: relative;
+  }
+  .matrix-cell {
+    border-radius: 4px;
+    padding: 8px;
+    font-size: 10px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .matrix-cell .cell-title {
+    font-weight: 700; font-size: 11px; margin-bottom: 4px;
+  }
+  .matrix-cell.green-cell { background: var(--green); color: white; }
+  .matrix-cell.navy-cell  { background: var(--navy);  color: white; }
+  .matrix-cell.gray-cell  { background: var(--gray);  color: #555; }
+  .matrix-axes {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+  }
+  .axis-label {
+    position: absolute;
+    font-size: 9px;
+    font-weight: 700;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── SECTION HEADER STRIP ── */
+  .section-strip {
+    border-radius: 3px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 5px;
+  }
+  .section-strip.green { background: var(--green); }
+  .section-strip.navy  { background: var(--navy); }
+
+  /* ── CARDS GRID (Slide 5) ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+    flex: 1;
+  }
+  .card {
+    background: var(--gray);
+    border: 1.5px solid var(--navy);
+    border-radius: 5px;
+    padding: 10px;
+  }
+  .card-title {
+    font-size: 11.5px; font-weight: 700;
+    color: var(--green); margin-bottom: 5px;
+  }
+  .card-body { font-size: 10.5px; color: #333; line-height: 1.4; }
+
+  /* ── MARKET STRIP (Slide 5) ── */
+  .market-strip {
+    background: var(--navy);
+    border-radius: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 8px 0;
+  }
+  .market-col {
+    text-align: center;
+    color: white;
+    font-size: 10px;
+    line-height: 1.6;
+    padding: 0 6px;
+    border-right: 1px solid rgba(255,255,255,0.15);
+  }
+  .market-col:last-child { border-right: none; }
+  .market-col strong { font-size: 12px; display: block; }
+
+  /* ── BIG BET BANNER ── */
+  .big-bet {
+    background: var(--green);
+    border-radius: 4px;
+    padding: 10px 14px;
+    color: white;
+    margin-bottom: 10px;
+  }
+  .big-bet .bet-title { font-size: 13px; font-weight: 700; }
+  .big-bet .bet-sub   { font-size: 11px; opacity: 0.9; margin-top: 2px; }
+
+  /* ── VERSIONING BOX ── */
+  .version-box {
+    background: var(--navy);
+    border-radius: 4px;
+    padding: 8px 10px;
+    color: white;
+    font-size: 10px;
+    line-height: 1.6;
+    margin-top: 8px;
+  }
+  .version-box strong { display: block; font-size: 11px; margin-bottom: 2px; color: var(--green); }
+
+  /* ── SPEAKER NOTES PANEL ── */
+  #notes-panel {
+    display: none;
+    background: #1a1a2e;
+    color: #ccc;
+    font-size: 12px;
+    padding: 12px 20px;
+    max-height: 130px;
+    overflow-y: auto;
+    border-top: 2px solid var(--green);
+    flex-shrink: 0;
+    line-height: 1.5;
+  }
+  #notes-panel.visible { display: block; }
+  #notes-panel h4 {
+    color: var(--green); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* ── NAV ARROWS ── */
+  .nav-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.5);
+    color: white;
+    border: none;
+    font-size: 22px;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .nav-arrow:hover { background: rgba(0,166,81,0.7); }
+  #prev { left: 10px; }
+  #next { right: 10px; }
+
+  /* ── PROGRESS BAR ── */
+  #progress {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: var(--green);
+    transition: width 0.3s;
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* ── PORTAL MODULE LIST ── */
+  .module-list { list-style: none; padding: 0; }
+  .module-list li {
+    font-size: 11px; color: #333;
+    padding: 4px 0 4px 12px;
+    border-bottom: 1px solid #eee;
+    position: relative;
+    line-height: 1.3;
+  }
+  .module-list li::before {
+    position: absolute; left: 0;
+    font-weight: 700; color: var(--navy);
+  }
+  .module-list li:nth-child(1)::before { content:"①"; }
+  .module-list li:nth-child(2)::before { content:"②"; }
+  .module-list li:nth-child(3)::before { content:"③"; }
+  .module-list li:nth-child(4)::before { content:"④"; }
+  .module-list li:nth-child(5)::before { content:"⑤"; }
+  .module-list li:nth-child(6)::before { content:"⑥"; }
+
+  .col { display: flex; flex-direction: column; }
+  .col-left  { flex: 0 0 42%; }
+  .col-right { flex: 1; }
+  .col-half  { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span>🔐 OneTrust Interview Prep — Independent Technical Analysis | March 2026</span>
+  <div class="controls">
+    <button onclick="toggleNotes()">📝 Speaker Notes (N)</button>
+    <button onclick="toggleFullscreen()">⛶ Fullscreen (F)</button>
+    <span id="slide-counter">1 / 5</span>
+    <span style="color:#555">◀ ▶ or Arrow Keys</span>
+  </div>
+</div>
+
+<!-- VIEWPORT -->
+<div id="viewport">
+  <button class="nav-arrow" id="prev" onclick="changeSlide(-1)">‹</button>
+  <button class="nav-arrow" id="next" onclick="changeSlide(1)">›</button>
+  <div id="progress"></div>
+
+  <!-- ══════════════════════════════════════════════════
+       SLIDE 1 — Tech Architecture
+  ══════════════════════════════════════════════════ -->
+  <div class="slide active" id="slide-1">
+    <div class="title-bar">
+      <h1>Inside OneTrust.com: A Technical Architecture Snapshot</h1>
+      <p>Independent analysis of the public-facing web platform</p>
+    </div>
+    <div class="slide-body">
+      <!-- LEFT -->
+      <div class="col col-left">
+        <div class="stack-rows">
+          <div class="stack-row">
+            <div class="stack-label green">Delivery Layer</div>
+            <div class="stack-content">Cloudflare WAF+CDN &nbsp;|&nbsp; Adobe CDN &nbsp;|&nbsp; jsDelivr</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label navy">CMS / Rendering</div>
+            <div class="stack-content">Adobe Experience Manager (AEM) — Server-Side Rendered</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label green">Client Layer</div>
+            <div class="stack-content">jQuery 3.x (34KB Legacy) &nbsp;|&nbsp; Custom Event Tracking</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label navy">MarTech / Identity</div>
+            <div class="stack-content">Marketo &nbsp;|&nbsp; Okta SSO &nbsp;|&nbsp; /bin/consensus-api &nbsp;|&nbsp; /bin/blocklist</div>
+          </div>
+        </div>
+        <div class="badge">🟢 75+ Technologies Detected</div>
+      </div>
+      <!-- RIGHT -->
+      <div class="col col-right findings">
+        <div class="findings-header">Key Findings</div>
+        <ul>
+          <li><strong>CMS:</strong> Adobe Experience Manager (AEM) — confirmed via <code>platform:'aem'</code> in analytics config; no SPA framework detected</li>
+          <li><strong>JS:</strong> jQuery 3.x (34KB) — legacy stack; no React, Vue, or Angular on primary domain</li>
+          <li><strong>Delivery:</strong> Cloudflare WAF+CDN, Adobe CDN, jsDelivr — 250+ global PoPs for CMP script delivery</li>
+          <li><strong>MarTech:</strong> Marketo forms, Okta SSO, <code>/bin/blocklist</code> competitor email filter, <code>/bin/consensus-api</code> form routing</li>
+          <li><strong>SEO:</strong> JSON-LD Schema.org Organization markup; strong structured data posture; 75+ active technologies confirmed</li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Independent Technical Analysis | March 2026</span>
+      <span>1 / 5</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SLIDE 2 — Core Web Vitals
+  ══════════════════════════════════════════════════ -->
+  <div class="slide" id="slide-2">
+    <div class="title-bar">
+      <h1>The Cobbler's Shoes: A Core Web Vitals Audit</h1>
+      <p>When your own product is your biggest performance bottleneck</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column; gap:8px;">
+      <!-- TOP ROW -->
+      <div style="display:flex; gap:16px; flex:0 0 auto;">
+        <!-- LCP Panel -->
+        <div style="flex:1; background:#f8f9fc; border-radius:6px; padding:12px;">
+          <div class="panel-header">LCP Comparison</div>
+          <div class="lcp-row">
+            <div class="lcp-label" style="font-size:10px;">Without CMP</div>
+            <div class="lcp-bar" style="width:80px; background:var(--green);"></div>
+            <div class="lcp-val" style="color:var(--green);">1.43s ✅ GOOD</div>
+          </div>
+          <div class="lcp-threshold"><span>── 2.5s Google Threshold ──</span></div>
+          <div class="lcp-row" style="margin-top:6px;">
+            <div class="lcp-label" style="font-size:10px;">With CMP</div>
+            <div class="lcp-bar" style="width:200px; background:var(--red);"></div>
+            <div class="lcp-val" style="color:var(--red);">3.61s ❌ POOR (+152%)</div>
+          </div>
+        </div>
+        <!-- INP Panel -->
+        <div style="flex:1; background:#f8f9fc; border-radius:6px; padding:12px;">
+          <div class="panel-header">INP: Accept Button Responsiveness</div>
+          <div class="inp-sub">Mobile P75 = 113ms &nbsp; (threshold: 200ms)</div>
+          <div class="inp-row">
+            <div class="inp-dot" style="background:var(--green);"></div>
+            <div class="inp-pct" style="color:var(--green);">31%</div>
+            <div class="inp-lbl">Good</div>
+          </div>
+          <div class="inp-row">
+            <div class="inp-dot" style="background:var(--amber);"></div>
+            <div class="inp-pct" style="color:var(--amber);">38%</div>
+            <div class="inp-lbl">Needs Improvement</div>
+          </div>
+          <div class="inp-row">
+            <div class="inp-dot" style="background:var(--red);"></div>
+            <div class="inp-pct" style="color:var(--red);">31%</div>
+            <div class="inp-lbl">Poor</div>
+          </div>
+        </div>
+      </div>
+      <!-- CALLOUT -->
+      <div class="callout red">
+        ⚠&nbsp; OneTrust's CMP — deployed on OneTrust's own website — is the <strong>primary driver of Core Web Vitals regressions</strong> on OneTrust's own website.
+      </div>
+      <!-- BULLETS -->
+      <ul class="num-bullets" style="flex:1;">
+        <li><span class="num">①</span> LCP: 1.43s → 3.61s (+152%) — crosses Google's 2.5s threshold on every page load globally</li>
+        <li><span class="num">②</span> INP: Accept button 31% Good / 31% Poor — Mobile P75 = 113ms vs 200ms threshold</li>
+        <li><span class="num">③</span> Render-blocking: Consent scripts load without <code>async</code>/<code>defer</code> — blocks FCP on every page load</li>
+        <li><span class="num">④</span> CSS: <code>visibility+bottom</code> triggers layout repaints; <code>transform+opacity</code> runs on GPU compositor at zero cost</li>
+        <li><span class="num">⑤</span> Bottleneck: <code>updateGtmMacros</code> largest execution cost; <code>closeOptanonAlertBox</code> = 11.16ms</li>
+        <li><span class="num">⑥</span> Analytics gap: Consent blocks GTM — bounced sessions = structurally incomplete funnel data</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span>Independent Technical Analysis | March 2026</span>
+      <span>2 / 5</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SLIDE 3 — Recommendations
+  ══════════════════════════════════════════════════ -->
+  <div class="slide" id="slide-3">
+    <div class="title-bar">
+      <h1>Recommended Actions: Quick Wins to Strategic Modernization</h1>
+      <p>Prioritized by impact, feasibility &amp; alignment with OneTrust's own product expertise</p>
+    </div>
+    <div class="slide-body">
+      <!-- LEFT: Matrix -->
+      <div class="col" style="flex: 0 0 40%;">
+        <div style="font-size:9px; color:#999; text-align:center; margin-bottom:2px; font-weight:700;">▲ HIGH IMPACT</div>
+        <div class="matrix" style="flex:1;">
+          <div class="matrix-cell green-cell">
+            <div class="cell-title">🟢 QUICK WINS</div>
+            <div>scheduler.yield INP fix</div>
+            <div>Delayed CMP A/B Test</div>
+            <div>CSS animation refactor</div>
+          </div>
+          <div class="matrix-cell navy-cell">
+            <div class="cell-title">🔵 STRATEGIC</div>
+            <div>Edge SSR via Cloudflare Workers</div>
+            <div>jQuery → Vanilla JS migration</div>
+          </div>
+          <div class="matrix-cell gray-cell">
+            <div class="cell-title">⚫ LATER</div>
+            <div>Lazy-load Marketo forms</div>
+          </div>
+          <div class="matrix-cell gray-cell">
+            <div class="cell-title">⚫ DEFER</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:9px; color:#999; font-weight:700; margin-top:2px;">
+          <span>◀ LOW EFFORT</span>
+          <span>▼ LOW IMPACT</span>
+          <span>HIGH EFFORT ▶</span>
+        </div>
+      </div>
+      <!-- RIGHT: Actions -->
+      <div class="col col-right">
+        <div class="section-strip green">🟢 QUICK WINS &nbsp; (Days / Weeks)</div>
+        <ul class="num-bullets" style="margin-bottom:8px;">
+          <li><span class="num">①</span> <code>scheduler.yield</code> on <code>#onetrust-accept-btn-handler</code> → INP: 113ms → sub-50ms (5–10 line change)</li>
+          <li><span class="num">②</span> CSS: <code>transform+opacity</code> vs <code>visibility+bottom</code> → GPU compositor, eliminates layout repaints globally</li>
+          <li><span class="num">③</span> Delayed CMP A/B Test → defer banner until after LCP fires → recovers to ~1.43s; zero code change</li>
+        </ul>
+        <div class="section-strip navy">🔵 STRATEGIC &nbsp; (Weeks / Quarters)</div>
+        <ul class="num-bullets" style="margin-bottom:8px;">
+          <li><span class="num">④</span> jQuery phased migration → Vanilla JS, tied to AEM component roadmap (34KB savings)</li>
+          <li><span class="num">⑤</span> Lazy-load Marketo forms via Intersection Observer on <code>/bin/consensus-api</code> containers</li>
+          <li><span class="num">⑥</span> Edge SSR via Cloudflare Workers (already in stack) → eliminates CMP init latency at root</li>
+        </ul>
+        <div class="callout green" style="margin-top:auto;">
+          🟢 Grounded in observed behavior on OneTrust.com — measured against public Web Vitals thresholds — consistent with techniques OneTrust recommends to its own customers.
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Independent Technical Analysis | March 2026</span>
+      <span>3 / 5</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SLIDE 4 — Portal Analysis
+  ══════════════════════════════════════════════════ -->
+  <div class="slide" id="slide-4">
+    <div class="title-bar">
+      <h1>The Customer Portal: Platform &amp; Architecture Analysis</h1>
+      <p>Authenticated analysis of my.onetrust.com/s/ — Salesforce Experience Cloud confirmed</p>
+    </div>
+    <div class="slide-body">
+      <!-- LEFT -->
+      <div class="col col-left">
+        <div class="stack-rows">
+          <div class="stack-row">
+            <div class="stack-label green">Platform</div>
+            <div class="stack-content">Salesforce Experience Cloud — <code>/s/</code> URL, <code>ka*</code> article IDs, <code>0TO</code> topic IDs</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label navy">AI Layer</div>
+            <div class="stack-content">AI Copilot (Einstein / LLM) — embedded on portal homepage</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label green">Service Layer</div>
+            <div class="stack-content">Knowledge Articles (ka prefix) &nbsp;|&nbsp; Cases (/s/case/) &nbsp;|&nbsp; Community Topics</div>
+          </div>
+          <div class="stack-row">
+            <div class="stack-label navy">Identity</div>
+            <div class="stack-content">Okta SSO &nbsp;|&nbsp; Multilevel Navigation Menu (standard SF Experience Cloud)</div>
+          </div>
+        </div>
+        <div class="callout red" style="margin-top:10px; font-size:10px;">
+          ❌ <strong>Live Issues:</strong> JS TypeError modal on first load (LWC null ref) &nbsp;|&nbsp; OneTrust's own CMP fires on authenticated users &nbsp;|&nbsp; <code>void(0)</code> navigation links &nbsp;|&nbsp; Full CSR — no SSR &nbsp;|&nbsp; No skeleton screens
+        </div>
+      </div>
+      <!-- RIGHT -->
+      <div class="col col-right">
+        <div class="findings-header" style="margin-bottom:6px;">6 Portal Modules</div>
+        <ul class="module-list">
+          <li><strong>Knowledge</strong> — KB articles, developer docs, API references</li>
+          <li><strong>Support</strong> — submit/view cases, system status, contact support</li>
+          <li><strong>Community</strong> — discussions, groups, peer Q&amp;A</li>
+          <li><strong>Training</strong> — courses, certifications, hands-on labs</li>
+          <li><strong>Success</strong> — webinars, idea exchange, news, partner list</li>
+          <li><strong>Partner Portal</strong> — partner resources and listings</li>
+        </ul>
+        <div class="version-box">
+          <strong>Release Versioning</strong>
+          202601.1.6 = Year(2026) + Month(01) + Major(1) + Patch(6)<br>
+          Latest: <strong>January 29, 2026</strong><br>
+          All 6 product pillars ship every release cycle
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Independent Technical Analysis | March 2026</span>
+      <span>4 / 5</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       SLIDE 5 — Strategic Direction
+  ══════════════════════════════════════════════════ -->
+  <div class="slide" id="slide-5">
+    <div class="title-bar">
+      <h1>OneTrust's Strategic Direction: 2025–2026 and Beyond</h1>
+      <p>From privacy compliance → real-time AI governance infrastructure</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column; gap:8px;">
+      <div class="big-bet">
+        <div class="bet-title">THE BIG BET — Announced March 9, 2026: Real-Time AI Governance</div>
+        <div class="bet-sub">Shifting from static compliance checklists → a <strong>continuous control plane</strong> for AI systems</div>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-title">① AI Guardrail Enforcement</div>
+          <div class="card-body">Continuously inspects GenAI, ML models, and AI agents in production; detects guardrail violations and policy breaches in real time — no more point-in-time audits</div>
+        </div>
+        <div class="card">
+          <div class="card-title">② AI Policy Manager</div>
+          <div class="card-body">Prebuilt standards-aligned policy library; transforms policies into machine-readable, enforceable code applied dynamically inside data pipelines</div>
+        </div>
+        <div class="card">
+          <div class="card-title">③ Data Policy Enforcement</div>
+          <div class="card-body">Closes the enforcement gap — governance intent → operational control; auto-tracks ownership, purpose, lineage, and lifecycle across all AI data flows</div>
+        </div>
+        <div class="card">
+          <div class="card-title">④ Azure OpenAI Integration (expanded)</div>
+          <div class="card-body">AI agent governance across the Microsoft stack; foundation for multi-cloud AI oversight at enterprise scale</div>
+        </div>
+      </div>
+      <div class="market-strip">
+        <div class="market-col"><strong>&gt;50% of orgs</strong>expect governance budgets<br>to increase 20%+/yr</div>
+        <div class="market-col"><strong>New CEO</strong>"AI governance infrastructure"<br>not just privacy</div>
+        <div class="market-col"><strong>IDC MarketScape</strong>Leader 2025<br>Data Privacy Compliance</div>
+        <div class="market-col"><strong>14,000+ customers</strong>50%+ of Fortune 500<br>worldwide</div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Independent Technical Analysis | March 2026</span>
+      <span>5 / 5</span>
+    </div>
+  </div>
+
+</div><!-- /viewport -->
+
+<!-- SPEAKER NOTES PANEL -->
+<div id="notes-panel">
+  <h4>🎤 Speaker Notes</h4>
+  <div id="notes-text"></div>
+</div>
+
+<script>
+const notes = [
+  `Before this interview I did what I'd do on day one — understood the platform from the outside in. The AEM confirmation is not guesswork — it's in the analytics config object in the page source. The /bin/blocklist endpoint signals a mature marketing pipeline that actively prevents competitor leads. 250+ PoPs shows I understand the product itself — the CMP requires low-latency global delivery, those concerns overlap. Transition: "OneTrust's own product is deployed here — so let's look at how it performs."`,
+
+  `This is not a gotcha. Every engineering team at scale carries this kind of technical debt. The 1.43s LCP baseline is actually very good — AEM and CDN are well-tuned. The jump to 3.61s is entirely the consent layer. INP became a Core Web Vital in March 2024 — 31% poor rate on the most-clicked element on every page affects SEO ranking signals. On CSS: visibility changes trigger layout; transform:translateY runs on the compositor thread at zero cost. The analytics gap is a business intelligence problem, not just a performance problem.`,
+
+  `I want to be specific, not generic. Any candidate can say "improve performance." scheduler.yield is the current industry-standard answer to INP long-task problems — a few lines of code wrapping an existing function. The delayed CMP A/B test is highest-ROI, lowest-risk: no code change, just timing. On jQuery: not broken, but an accumulating cost — phased migration tied to AEM component roadmap is right. On Edge SSR: Cloudflare Workers is already in their stack — I'm recommending they use existing investments more deeply.`,
+
+  `I logged into the portal before this interview. The /s/ URL, Salesforce Knowledge Article IDs with ka prefix and 18-char record IDs, case routing at /s/case/Case/Default, and topic IDs with 0TO prefix — this is textbook Salesforce Experience Cloud, confirmed from the DOM. The AI Copilot is their dog-fooding of AI governance. The JS TypeError is a real LWC lifecycle bug — it shows a modal on first visit. Best talking point: the product OneTrust sells fires on the portal that OneTrust's own paying customers log into.`,
+
+  `OneTrust is pivoting from privacy compliance tool to continuous control plane for all AI systems. The March 9, 2026 announcement is literally this week — 1 day before this interview. Mentioning it shows you're tracking them in real time. They no longer call themselves a "privacy company" — they say "responsible data and AI use." Frame AI Guardrail Enforcement as the moat: any competitor can build a consent banner; building real-time AI guardrail inspection across models and agents is infrastructure-level differentiation. Close: "The companies that win in the next 5 years won't just have a privacy policy — they'll have a continuous AI governance layer. OneTrust is building that layer."`
+];
+
+let current = 0;
+const total = 5;
+
+function showSlide(n) {
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  document.getElementById('slide-' + (n + 1)).classList.add('active');
+  document.getElementById('slide-counter').textContent = (n + 1) + ' / ' + total;
+  document.getElementById('progress').style.width = ((n + 1) / total * 100) + '%';
+  document.getElementById('notes-text').textContent = notes[n];
+  document.getElementById('prev').style.opacity = n === 0 ? '0.3' : '1';
+  document.getElementById('next').style.opacity = n === total - 1 ? '0.3' : '1';
+}
+
+function changeSlide(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < total) { current = next; showSlide(current); }
+}
+
+function toggleNotes() {
+  document.getElementById('notes-panel').classList.toggle('visible');
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); changeSlide(-1); }
+  if (e.key === 'n' || e.key === 'N') toggleNotes();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+});
+
+// Touch/swipe support
+let touchX = 0;
+document.getElementById('viewport').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+document.getElementById('viewport').addEventListener('touchend',   e => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) changeSlide(dx < 0 ? 1 : -1);
+});
+
+showSlide(0);
+</script>
+</body>
+</html>

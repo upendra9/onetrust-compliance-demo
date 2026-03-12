@@ -60,6 +60,24 @@
   gap: 12px;
 }
 
+.mode-badge {
+  background: rgba(217,119,6,.2);
+  color: #d97706;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-family: monospace;
+  letter-spacing: .5px;
+  border: 1px solid rgba(217,119,6,.4);
+
+  &--live {
+    background: rgba(0,166,81,.15);
+    color: #00a651;
+    border-color: rgba(0,166,81,.4);
+  }
+}
+
 .version-badge {
   background: rgba(0,166,81,.2);
   color: #00a651;

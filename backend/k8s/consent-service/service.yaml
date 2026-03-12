@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: consent-service
+  namespace: onetrust
+spec:
+  # ClusterIP = internal only (other pods can reach it, external traffic cannot).
+  # Use type: LoadBalancer or an Ingress to expose externally.
+  type: ClusterIP
+  selector:
+    app: consent-service
+  ports:
+    - protocol: TCP
+      port: 80           # Port exposed inside the cluster
+      targetPort: 3001   # Port the container listens on

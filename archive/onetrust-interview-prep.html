@@ -1,0 +1,367 @@
+
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>OneTrust Interview Prep</title>
+        <style>
+            body { font-family: sans-serif; line-height: 1.6; color: #333; max-width: 960px; margin: 20px auto; padding: 0 20px; }
+            h1, h2, h3 { color: #1A1F36; }
+            h1 { text-align: center; }
+            .section { border-top: 2px solid #1A1F36; padding-top: 20px; margin-top: 40px; }
+            .pillar { margin-bottom: 20px; }
+            table { border-collapse: collapse; width: 100%; margin-bottom: 20px;}
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; }
+            pre { background-color: #f5f5f5; padding: 15px; border-radius: 5px; white-space: pre-wrap; font-family: monospace; }
+            .slide { border: 1px solid #ccc; padding: 20px; margin-bottom: 20px; }
+            .speaker-notes { background-color: #f0f8ff; padding: 15px; border-left: 5px solid #1A1F36; margin-top: 15px; }
+        </style>
+    </head>
+    <body>
+        <h1>OneTrust Interview Prep</h1>
+
+        <div class="section">
+            <h2>Slides</h2>
+            <div class="slide">
+                <h3>Slide 1: Inside OneTrust.com: A Technical Architecture Snapshot</h3>
+                <pre>
+  ARCHITECTURE STACK DIAGRAM              KEY FINDINGS
+  ╔══════════════════════════════╗
+  ║  DELIVERY LAYER              ║   ①  CMS: Adobe Experience Manager (AEM)
+  ║  Cloudflare │ AdobeCDN │ jsD ║      Server-rendered; confirmed via
+  ╠══════════════════════════════╣      platform: 'aem' in analytics config
+  ║  CMS / RENDERING LAYER       ║
+  ║  Adobe Experience Manager    ║   ②  JS: jQuery 3.x (34KB) — legacy stack
+  ╠══════════════════════════════╣      No React / Vue / Angular detected
+  ║  CLIENT LAYER                ║
+  ║  jQuery 3.x │ Custom Tracking║   ③  Delivery: Cloudflare WAF + CDN,
+  ╠══════════════════════════════╣      Adobe CDN, jsDelivr; 250+ global PoPs
+  ║  MARTECH / IDENTITY LAYER    ║
+  ║  Marketo │ Okta │ /bin/cons  ║   ④  MarTech: Marketo forms, Okta SSO,
+  ╚══════════════════════════════╝      /bin/blocklist (competitor filter),
+                                        /bin/consensus-api (form routing)
+         🟢 75+ Technologies
+            Detected               ⑤  SEO: JSON-LD Schema.org Organization
+                                        markup; strong structured data posture
+                </pre>
+                <div class="speaker-notes">
+                    <h4>Speaker Notes</h4>
+                    <ul>
+                        <li>Open with: "Before this interview, I did what I'd do on day one here — understood the platform from the outside in. Here's what I found."</li>
+                        <li>AEM confirmation is not guesswork — it's in the analytics config object embedded in page source</li>
+                        <li>/bin/blocklist signals a mature marketing pipeline that actively prevents competitor leads — smart business decision surfaced in the architecture</li>
+                        <li>Mentioning 250+ PoPs shows you understand the product itself, not just the website — the CMP requires low-latency global delivery, those concerns overlap</li>
+                        <li>Transition: "What makes this architecture especially interesting to audit is the self-referential nature of it — OneTrust's own product is deployed here. So let's look at how that performs."</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide">
+                <h3>Slide 2: The Cobbler's Shoes: A Core Web Vitals Audit</h3>
+                <pre>
+  LCP COMPARISON                     INP: ACCEPT BUTTON RESPONSIVENESS
+  ┌──────────────────────────┐        ┌─────────────────────────────┐
+  │ Without CMP  ████  1.43s │        │   ╭──────────────╮          │
+  │              ↑ GOOD ✅   │        │   │  31% ██ GOOD │          │
+  │ ─ ─ ─ 2.5s threshold ─ ─│        │   │  38% ██ NI   │          │
+  │ With CMP ████████████    │        │   │  31% ██ POOR │          │
+  │          3.61s ❌ POOR   │        │   ╰──────────────╯          │
+  └──────────────────────────┘        │   Mobile P75 = 113ms        │
+                                      └─────────────────────────────┘
+
+  ┌──────────────────────────────────────────────────────────────────┐
+  │ ⚠  OneTrust's CMP — deployed on OneTrust's own website —        │
+  │    is the primary driver of Core Web Vitals regressions.         │
+  └──────────────────────────────────────────────────────────────────┘
+
+  ①  LCP: 1.43s → 3.61s  (+152%) — crosses Google's 2.5s threshold
+  ②  INP: Accept button 31% Good / 31% Poor (Mobile P75 = 113ms)
+  ③  Render-blocking: Consent scripts load without async / defer
+  ④  CSS: visibility + bottom triggers repaints vs transform (GPU)
+  ⑤  Bottleneck: updateGtmMacros (largest); closeOptanonAlertBox = 11.16ms
+  ⑥  Analytics gap: Consent blocks GTM → bounce sessions = missing data
+                </pre>
+                <div class="speaker-notes">
+                    <h4>Speaker Notes</h4>
+                    <ul>
+                        <li>Frame empathetically: "This is not a gotcha. Every engineering team at scale carries this kind of technical debt. What this represents is a specific, solvable, high-visibility opportunity."</li>
+                        <li>On LCP: The 1.43s baseline is actually very good — AEM + CDN are well-tuned. The jump to 3.61s is entirely the consent layer initialization path. Surgical problem, surgical solution.</li>
+                        <li>On INP: Became a Core Web Vital in March 2024. 31% poor rate on the most-clicked element on the page — the Accept All button — affects SEO ranking signals and perceived performance. OneTrust almost certainly tracks this metric for its own customers.</li>
+                        <li>On CSS: `visibility` changes trigger style recalculation and layout. `transform: translateY()` runs on the compositor thread at zero layout cost. For a banner on every page load globally, that compounds across millions of sessions.</li>
+                        <li>On analytics gap: Frame as a business intelligence problem, not just performance. Conversion funnel data is structurally incomplete for sessions that bounce before consent interaction.</li>
+                        <li>Transition: "All of this is fixable. Some of it in days, not months. Here's how I'd approach it."</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide">
+                <h3>Slide 3: Recommended Actions: Quick Wins to Strategic Modernization</h3>
+                <pre>
+  PRIORITY MATRIX                        RECOMMENDATIONS
+  ┌──────────────────────────┐
+  │        HIGH IMPACT        │  🟢 QUICK WINS (Days / Weeks)
+  │                           │
+  │ 🟢 scheduler.yield  🟢CMP│  ①  scheduler.yield on accept-btn-handler
+  │    INP Fix          A/B  │      → INP: 113ms → sub-50ms (single fn change)
+  │    🟢 CSS anim            │
+  │    refactor               │  ②  CSS: transform+opacity vs visibility+bottom
+  │━━━━━━━━━━━━━━━━━━━━━━━━━━━│      → GPU compositor, eliminates layout repaints
+  │ LOW            HIGH       │      globally on every page load
+  │ EFFORT         EFFORT     │
+  │━━━━━━━━━━━━━━━━━━━━━━━━━━━│  ③  Delayed CMP A/B Test
+  │ ⚫ Lazy Marketo            │      → Defer banner until after LCP fires
+  │    forms                  │      → LCP recovery to ~1.43s; zero code change
+  │         🔵 Edge SSR       │
+  │         🔵 jQuery Migr.   │  🔵 STRATEGIC (Weeks / Quarters)
+  │        LOW IMPACT         │
+  └──────────────────────────┘  ④  jQuery → Vanilla JS phased migration
+                                    (34KB savings + security surface reduction)
+                                 ⑤  Lazy-load Marketo via Intersection Observer
+                                 ⑥  Edge SSR via Cloudflare Workers (in-stack)
+                </pre>
+                <div class="speaker-notes">
+                    <h4>Speaker Notes</h4>
+                    <ul>
+                        <li>Open with: "I want to be specific here, not generic. Any candidate can say 'improve performance.' I want to tell you exactly which function to change, which CSS property to swap, and which API to introduce."</li>
+                        <li>On scheduler.yield: Current industry-standard answer to INP problems caused by long tasks. Supported in Chrome (dominant browser for enterprise B2B). A few lines of code wrapping an existing function — the handler is named right there in the DOM.</li>
+                        <li>On Delayed CMP A/B: Highest-ROI, lowest-risk item. No code change. The business question: "Does showing consent 500ms later, after LCP fires, improve our Google ranking signals without reducing opt-in rates?" Measurable experiment, clear hypothesis.</li>
+                        <li>On jQuery: Be careful — don't oversell as urgent. "It's not broken, but it's an accumulating cost. A phased migration tied to the AEM component roadmap is the right approach."</li>
+                        <li>On Edge SSR: Most forward-looking. Cloudflare Workers is already in the stack. Aligns with their own product's distribution model (250+ PoPs). Recommending they use existing investments more deeply.</li>
+                        <li>Close with: "I did this analysis because I wanted to walk in here with something real to talk about — not a rehash of the marketing page. The platform is strong. The opportunity to improve it is specific, measurable, and actionable. That's the kind of work I want to be doing here."</li>
+                    </ul>
+                </div>
+            </div>
+             <div class="slide">
+                <h3>Slide 4: The Customer Portal: Platform & Architecture Analysis</h3>
+                <pre>
+  PORTAL TECH STACK (CONFIRMED)          PORTAL STRUCTURE
+  ╔══════════════════════════════╗
+  ║  PLATFORM                    ║   ①  Knowledge   — KB articles, developer docs
+  ║  Salesforce Experience Cloud ║   ②  Support     — cases, troubleshooting, status
+  ╠══════════════════════════════╣   ③  Community   — groups, discussions, peer Q&A
+  ║  AI LAYER                    ║   ④  Training    — courses, certs, hands-on labs
+  ║  AI Copilot (Einstein/LLM)   ║   ⑤  Success     — webinars, idea exchange, news
+  ╠══════════════════════════════╣   ⑥  Partner Portal — partner resources/listings
+  ║  SERVICE LAYER               ║
+  ║  Knowledge Articles (ka* ID) ║   VERSIONING SCHEME:
+  ║  Cases (/s/case/Case/)       ║   202601.1.6 =
+  ║  Topics (/s/topic/0TO...)    ║   Year(2026) + Month(01) + Major(1) + Patch(6)
+  ╠══════════════════════════════╣
+  ║  IDENTITY                    ║   LATEST RELEASE: January 29, 2026
+  ║  Okta SSO                    ║   All 6 product pillars ship every release cycle
+  ╚══════════════════════════════╝
+
+  LIVE-OBSERVED ISSUES (authenticated session):
+  ❌ JS TypeError on load — null 'after' (LWC component lifecycle error, user-visible modal)
+  ❌ OneTrust's own CMP banner fires on authenticated sessions — ironic friction
+  ❌ Multiple simultaneous loading states — no skeleton screens, content pops in
+  ❌ javascript:void(0) links — breaks open-in-tab, hurts SEO, poor a11y
+  ❌ Full CSR via SF Experience Cloud — no SSR; heavy JS bundle before any render
+  ❌ No skeleton screens on KB article load — blank white on every article navigation
+                </pre>
+                 <div class="speaker-notes">
+                    <h4>Speaker Notes</h4>
+                    <ul>
+                        <li>"I logged into the portal before this interview. Here's what I found."</li>
+                        <li>The /s/ URL path + Salesforce Knowledge Article IDs (ka prefix, 18-char record IDs) + case routing at /s/case/Case/Default + topic IDs with 0TO prefix = textbook Salesforce Experience Cloud. Not guesswork — confirmed from the DOM.</li>
+                        <li>The AI Copilot on the home page ("How can we help you?") with popular prompts is a significant investment — Einstein Copilot or custom LLM embedded in the portal. This is their dog-fooding of AI governance.</li>
+                        <li>The JS error on load is a real LWC component lifecycle bug. It pops a modal on first visit. That's not a good first impression for a trust company's support portal.</li>
+                        <li>The cookie banner on authenticated sessions is the single best talking point: "The product that OneTrust sells — consent management — is firing on the portal that OneTrust's own paying customers log into. That's a product-dogfooding problem worth fixing."</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide">
+                <h3>Slide 5: OneTrust's Strategic Direction: 2025–2026 and Beyond</h3>
+                <pre>
+  THE BIG BET (announced March 9, 2026):
+  Real-Time AI Governance — shifting from static checklists
+  to a CONTINUOUS CONTROL PLANE for AI systems
+
+  ① AI Guardrail Enforcement              ② AI Policy Manager
+     Continuously inspects GenAI,             Prebuilt standards-aligned
+     ML models, and AI agents in              policy library; policies become
+     real time; detects violations            machine-readable enforcement
+     as they happen                           code inside data pipelines
+
+  ③ Data Policy Enforcement               ④ Azure OpenAI Integration (expanded)
+     Closes the "enforcement gap"             AI agent governance across
+     Governance intent → operational          the Microsoft stack; foundation
+     control; auto-tracks ownership,          for multi-cloud AI oversight
+     purpose, lineage, lifecycle
+
+  ┌────────────────────────────────────────────────────────────────┐
+  │ MARKET SIGNALS                                                 │
+  │ >50% of orgs expect governance budgets to increase 20%+/yr    │
+  │ New CEO: "AI governance infrastructure" — not just privacy     │
+  │ IDC MarketScape Leader 2025 | 14,000+ customers | 50% F500    │
+  │ Semantic shift: static audit → always-on continuous control    │
+  └────────────────────────────────────────────────────────────────┘
+                </pre>
+                <div class="speaker-notes">
+                    <h4>Speaker Notes</h4>
+                    <ul>
+                        <li>"OneTrust is making a deliberate pivot from being a privacy compliance tool to becoming the continuous control plane for all AI systems."</li>
+                        <li>The March 9, 2026 announcement is literally this week — 1 day before this interview. Mentioning it shows you're tracking them in real time.</li>
+                        <li>The semantic shift to talk about: they no longer call themselves a "privacy company." They say "responsible data and AI use." That word choice matters — it signals the product strategy and the TAM they're targeting.</li>
+                        <li>Frame the AI Guardrail Enforcement as the moat: any competitor can build a consent banner. Building real-time AI guardrail inspection across models and agents is infrastructure-level differentiation.</li>
+                        <li>Close with: "The companies that win in the next 5 years won't just have a privacy policy. They'll have a continuous AI governance layer. OneTrust is building that layer."</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Product Pillars (7 Pillars, 31 Products)</h2>
+            <div class="pillar">
+                <h3>🤖 PILLAR 1: AI Governance (1 product)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>AI Governance</td><td>Inventory AI systems; run impact assessments; enforce guardrails and policies in real time across models and agents</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>🍪 PILLAR 2: Consent & Preferences (5 products)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>Cookie Consent</td><td>Deploy web cookie banners; collect and record consent with proof</td></tr>
+                    <tr><td>Mobile App Consent</td><td>Native iOS/Android SDK for in-app consent flows</td></tr>
+                    <tr><td>Policy & Notice Management</td><td>Full lifecycle management for legal and privacy policies</td></tr>
+                    <tr><td>Privacy Notice Management</td><td>Version-controlled, multi-language privacy notices</td></tr>
+                    <tr><td>Universal Consent & Preference Management</td><td>Cross-channel preference centre; single view of consent state</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>📊 PILLAR 3: Data Use Governance (9 products)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>Data Catalog</td><td>Centralised inventory of all data assets across the organisation</td></tr>
+                    <tr><td>Data Discovery</td><td>Automated scanning and classification of sensitive/personal data</td></tr>
+                    <tr><td>Assessment Automation</td><td>Automate PIAs, DPIAs, AI impact assessments end-to-end</td></tr>
+                    <tr><td>Data Mapping Automation</td><td>Auto-generate data flows, Records of Processing (RoPA)</td></tr>
+                    <tr><td>Data Redaction</td><td>Mask or remove sensitive data from documents and records</td></tr>
+                    <tr><td>Data Subject Request (DSR) Automation</td><td>DSAR intake, routing, fulfilment workflow and full audit trail</td></tr>
+                    <tr><td>DataGuidance</td><td>Regulatory research library covering 300+ jurisdictions</td></tr>
+                    <tr><td>Incident Management</td><td>Breach notification workflows and regulatory reporting automation</td></tr>
+                    <tr><td>Maturity & Planning</td><td>Score and benchmark privacy programme maturity against frameworks</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>🔐 PILLAR 4: Privacy Automation (8 products)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>Training</td><td>Employee privacy and compliance training modules with attestation</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>⚙️ PILLAR 5: Tech Risk & Compliance (7 products)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>Audit Management</td><td>Plan, execute, and track internal and external audits</td></tr>
+                    <tr><td>Certification Automation</td><td>Automate evidence collection for ISO 27001, SOC 2, FedRAMP, etc.</td></tr>
+                    <tr><td>Compliance Automation</td><td>Continuous monitoring against regulatory frameworks (NIST, GDPR, etc.)</td></tr>
+                    <tr><td>Enterprise Policy Management</td><td>Company-wide policy creation, distribution, and attestation tracking</td></tr>
+                    <tr><td>Issues Management</td><td>Risk issue tracking, assignment, escalation, and remediation</td></tr>
+                    <tr><td>IT Risk Management</td><td>IT and cyber risk assessments, treatment plans, and residual risk tracking</td></tr>
+                    <tr><td>Questionnaire Response Automation (QRA)</td><td>Auto-answer security/privacy RFPs using a library of prior responses</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>🤝 PILLAR 6: Third-Party Management (3 products)</h3>
+                <table>
+                    <tr><th>Product</th><th>What It Does</th></tr>
+                    <tr><td>Third-Party Due Diligence</td><td>Screen and onboard vendors — privacy and security checks</td></tr>
+                    <tr><td>Third-Party Risk Exchange (Vendorpedia)</td><td>Pre-completed risk assessments for 6,000+ global vendors</td></tr>
+                    <tr><td>Third-Party Risk Management</td><td>Continuous vendor monitoring, risk scoring, and issue tracking</td></tr>
+                </table>
+            </div>
+            <div class="pillar">
+                <h3>🏗️ PILLAR 7: Platform (6 components)</h3>
+                <table>
+                    <tr><th>Component</th><th>What It Does</th></tr>
+                    <tr><td>Account Management</td><td>User provisioning, role-based access control, org hierarchy</td></tr>
+                    <tr><td>Dashboards & Reporting</td><td>Cross-product analytics, KPIs, and board-ready reports</td></tr>
+                    <tr><td>Global Data Manager</td><td>Data residency controls, cross-border transfer management</td></tr>
+                    <tr><td>Integrations</td><td>200+ pre-built connectors (Salesforce, ServiceNow, JIRA, Azure, AWS)</td></tr>
+                    <tr><td>Settings & Administration</td><td>System-wide configuration, SSO, audit logs, API key management</td></tr>
+                    <tr><td>Trust Center</td><td>Customer-facing compliance evidence and trust portal</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>OneTrust Future Direction (Roadmap)</h2>
+            <p>
+                **Announced March 9, 2026 — Real-Time AI Governance expansion:**<br>
+                - **AI Guardrail Enforcement** — continuously inspects GenAI, ML models, agents in production; detects violations in real time<br>
+                - **AI Policy Manager** — prebuilt standards-aligned policy library; policies as machine-readable code applied inside data pipelines<br>
+                - **Data Policy Enforcement** — closes "enforcement gap"; always-current ownership, purpose, lineage tracking<br>
+                - **Azure OpenAI Integration** (expanded) — AI agent governance across Microsoft stack<br>
+                - **Strategic pivot**: static compliance checklists → continuous control plane<br>
+                - **New CEO** explicitly framing OneTrust as "AI governance infrastructure" not a privacy tool<br>
+                - **Market**: >50% of orgs expect governance budgets to rise 20%+ in the next year<br>
+                - **Recognition**: IDC MarketScape Leader 2025, Worldwide Data Privacy Compliance Software
+            </p>
+        </div>
+
+        <div class="section">
+            <h2>STAR-Method Performance Issues</h2>
+            <h3>Public Site Issues</h3>
+            <table>
+                <tr><th>#</th><th>Issue</th><th>S — Situation</th><th>T — Task</th><th>A — Action</th><th>R — Result</th><th>Priority</th><th>Effort</th></tr>
+                <tr><td>1</td><td>LCP Degradation</td><td>CMP raises LCP 1.43s→3.61s (+152%); exceeds Google 2.5s threshold</td><td>Restore LCP to baseline without reducing consent opt-in</td><td>A/B test delayed CMP init — defer banner until after LCP paint; zero code change</td><td>LCP recovers to ~1.43s; improved Core Web Vitals → better organic ranking</td><td>HIGH</td><td>LOW</td></tr>
+                <tr><td>2</td><td>INP Failure — Accept Button</td><td>#onetrust-accept-btn-handler: 31% Good / 31% Poor; Mobile P75=113ms (threshold 200ms)</td><td>Improve responsiveness to >75% Good</td><td>Wrap handler with `scheduler.yield` API; breaks long synchronous main-thread task; 5–10 lines</td><td>INP improves 113ms→sub-50ms; Good rate rises 31%→80%+</td><td>HIGH</td><td>LOW</td></tr>
+                <tr><td>3</td><td>Render-Blocking Scripts</td><td>Consent scripts load without async/defer; blocks FCP on every page load</td><td>Unblock FCP without breaking consent or GTM chain</td><td>Add `defer` + use `OptanonWrapper` callback for GTM trigger; test with WebPageTest</td><td>FCP improves 300–500ms; content visible faster; compliance maintained</td><td>HIGH</td><td>LOW</td></tr>
+                <tr><td>4</td><td>CSS Animation Repaints</td><td>Banner uses `visibility`+`bottom` transitions — layout repaints on main thread</td><td>Eliminate repaints without changing visual appearance</td><td>Replace with `transform:translateY()`+`opacity` — GPU compositor, zero layout cost</td><td>60fps banner animation globally; eliminates jank; CLS improvement</td><td>MEDIUM</td><td>LOW</td></tr>
+                <tr><td>5</td><td>Script Execution Bottleneck</td><td>`updateGtmMacros` largest cost; `closeOptanonAlertBox`=11.16ms; `allowAllEvent` synchronous</td><td>Break up long task without breaking consent→GTM chain</td><td>`scheduler.yield` inside `allowAllEvent`; audit `updateGtmMacros` for redundant pushes</td><td>Reduced long task duration; improved INP + TBT; better Lighthouse score</td><td>MEDIUM</td><td>MEDIUM</td></tr>
+                <tr><td>6</td><td>Analytics Cascade Failure</td><td>Consent blocks GTM — bounced first visits generate zero analytics data</td><td>Capture signals for all sessions including pre-consent</td><td>Implement cookieless baseline analytics (URL, referrer, duration) — no consent needed</td><td>Complete funnel visibility; better attribution; GDPR compliant</td><td>MEDIUM</td><td>MEDIUM</td></tr>
+            </table>
+            <h3>Portal Issues</h3>
+            <table>
+                <tr><th>#</th><th>Issue</th><th>S — Situation</th><th>T — Task</th><th>A — Action</th><th>R — Result</th><th>Priority</th><th>Effort</th></tr>
+                <tr><td>7</td><td>JS TypeError on Load</td><td>LWC component throws "Cannot read properties of null (reading 'after')" — user-visible modal on every first load</td><td>Eliminate error from first-load experience</td><td>Add null guard `if(element) element.after(...)` in offending LWC component; test in sandbox</td><td>Error modal eliminated; clean first-load for all portal users</td><td>HIGH</td><td>MEDIUM</td></tr>
+                <tr><td>8</td><td>CMP on Authenticated Users</td><td>OneTrust's own cookie banner fires on logged-in portal — ironic friction on the product they sell</td><td>Suppress CMP for authenticated users</td><td>Check `user.isAuthenticated` in SF Experience Cloud; skip CMP init if true</td><td>Authenticated users get friction-free portal; removes self-referential irony</td><td>HIGH</td><td>LOW</td></tr>
+                <tr><td>9</td><td>No Skeleton Screens</td><td>2 simultaneous "Loading" states in DOM; content pops in after JS; no progress indication</td><td>Provide perceived performance feedback during load</td><td>Implement `slds-skeleton` utility classes on LWC component containers; renders server-side</td><td>Perceived load time reduced; no content pop-in; CLS improvement; SLDS-aligned</td><td>MEDIUM</td><td>MEDIUM</td></tr>
+                <tr><td>10</td><td>void(0) Navigation Links</td><td>Most nav uses `href="javascript:void(0)"` — breaks open-in-new-tab, bookmarks, SEO, a11y</td><td>Replace void links with proper URL navigation</td><td>Use Salesforce `NavigationMixin` with `PageReference` objects; real hrefs on all knowledge links</td><td>Right-click works; browser history correct; SEO crawlable; accessible</td><td>MEDIUM</td><td>LOW</td></tr>
+                <tr><td>11</td><td>Full CSR — No SSR</td><td>SF Experience Cloud uses full CSR — heavy JS bundle must execute before any content renders</td><td>Reduce time-to-content especially for mobile users</td><td>Evaluate Enhanced LWR Sites for partial SSR; cache pre-rendered HTML for high-traffic pages</td><td>Faster first meaningful paint; better mobile experience; SEO indexability</td><td>HIGH</td><td>HIGH</td></tr>
+                <tr><td>12</td><td>No Skeleton on KB Articles</td><td>Blank white area while LWC fetches article content — no loading indicator</td><td>Visual feedback during article load without full SSR</td><td>Add `slds-skeleton` title + paragraph placeholders in article LWC template; toggle off on data return</td><td>Users see article structure immediately; perceived load reduced; consistent SLDS pattern</td><td>LOW</td><td>LOW</td></tr>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>Architecture Diagram</h2>
+            <pre>
+╔══════════════════════════════════════════════════════════════════════╗
+║            OneTrust Full Platform Architecture                       ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  PUBLIC MARKETING — onetrust.com                                     ║
+║  ┌────────────┐  ┌──────────────────┐  ┌──────────┐  ┌───────────┐ ║
+║  │ Cloudflare │  │  Adobe Exp. Mgr  │  │ jQuery   │  │ Marketo   │ ║
+║  │ WAF + CDN  │  │  (AEM) — CMS     │  │ 3.x(34KB)│  │ + Okta    │ ║
+║  └────────────┘  └──────────────────┘  └──────────┘  └───────────┘ ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  CUSTOMER PORTAL — my.onetrust.com/s/                               ║
+║  ┌──────────────────────────────────────────────────────────────┐   ║
+║  │           Salesforce Experience Cloud (Confirmed)            │   ║
+║  │  Knowledge │ Support Cases │ Community │ Training │ AI Copilot│  ║
+║  └──────────────────────────────────────────────────────────────┘   ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  PRODUCT PLATFORM — 7 Pillars, 31 Products                          ║
+║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ║
+║  │    AI    │ │ Consent  │ │   Data   │ │  Privacy │ │  Tech    │ ║
+║  │Governance│ │ & Prefs  │ │   Gov    │ │   Auto   │ │  Risk &  │ ║
+║  │(NEW 2026)│ │ 5 prods  │ │ 9 prods  │ │ 8 prods  │ │ Comply   │ ║
+║  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘ ║
+║  ┌────────────────────────┐  ┌────────────────────────────────────┐ ║
+║  │   Third-Party Mgmt     │  │         Platform (6 components)    │ ║
+║  │  Due Dil│Vendorpedia│TPR│  │  Account│Dashboards│GDM│Integrations│║
+║  └────────────────────────┘  └────────────────────────────────────┘ ║
+╠══════════════════════════════════════════════════════════════════════╣
+║  INFRASTRUCTURE                                                      ║
+║  Global CDN (250+ PoPs) │ Cloudflare Workers │ Adobe CDN │ API GW  ║
+╚══════════════════════════════════════════════════════════════════════╝
+            </pre>
+        </div>
+
+    </body>
+    </html>
+    

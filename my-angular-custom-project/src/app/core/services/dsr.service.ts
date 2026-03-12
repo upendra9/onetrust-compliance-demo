@@ -1,15 +1,22 @@
 // ── DsrService ────────────────────────────────────────────────────────────────
 // Demonstrates: HttpClient with mock JSON, Observable, error handling
+//
+// Supports two modes (toggle via URL param ?api=live):
+//   mock mode (default) → loads assets/data/dsr-mock.json — no backend needed
+//   live mode           → calls dsr-service microservice at localhost:3002
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, catchError, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of, catchError, tap, map } from 'rxjs';
 import { DsrRequest, DsrStatus, DsrType } from '../models/dsr.model';
+import { ApiModeService } from './api-mode.service';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class DsrService {
   // inject() is the modern Angular DI pattern (alternative to constructor injection)
   private http = inject(HttpClient);
+  private apiMode = inject(ApiModeService);
 
   private requestsSubject = new BehaviorSubject<DsrRequest[]>(this.seedData());
   requests$: Observable<DsrRequest[]> = this.requestsSubject.asObservable();
@@ -26,25 +33,68 @@ export class DsrService {
     });
   });
 
-  // HttpClient example — loads from assets/data/dsr-mock.json
+  // ── loadFromApi ─────────────────────────────────────────────────────────────
+  // mock mode: reads static JSON from assets/ (existing behaviour, unchanged)
+  // live mode: calls real dsr-service, falls back to mock if backend is down
   loadFromApi(): Observable<DsrRequest[]> {
-    return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
-      tap(data => this.requestsSubject.next(data)),
+    if (!this.apiMode.isLive) {
+      return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
+        tap(data => this.requestsSubject.next(data)),
+        catchError(err => {
+          console.error('[DsrService] Failed to load mock DSR data:', err);
+          return of(this.seedData());
+        })
+      );
+    }
+
+    // Live mode — calls real backend with graceful fallback to mock.
+    // MongoDB returns _id (ObjectId string); normalize to id for the Angular model.
+    // MongoDB uses createdAt (timestamps: true); normalize to submittedAt.
+    return this.http.get<any[]>(`${environment.dsrServiceUrl}/api/dsrs`).pipe(
+      tap(raw => {
+        const normalized: DsrRequest[] = raw.map(r => ({
+          ...r,
+          id: r._id ?? r.id,
+          submittedAt: r.submittedAt ? new Date(r.submittedAt) : new Date(r.createdAt),
+        }));
+        this.requestsSubject.next(normalized);
+      }),
+      map(raw => raw as DsrRequest[]),
       catchError(err => {
-        console.error('[DsrService] Failed to load DSR data:', err);
-        return of(this.seedData());   // fallback to seed data
+        console.warn('[DsrService] Backend unreachable, falling back to mock:', err.message);
+        return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
+          tap(data => this.requestsSubject.next(data)),
+          catchError(() => of(this.seedData()))
+        );
       })
     );
   }
 
+  // ── submit ──────────────────────────────────────────────────────────────────
+  // mock mode: adds to local BehaviorSubject only
+  // live mode: optimistic local update + POST to backend
   submit(request: Omit<DsrRequest, 'id' | 'submittedAt' | 'completedAt'>): void {
-    const newRequest: DsrRequest = {
+    const optimistic: DsrRequest = {
       ...request,
       id: `dsr-${Date.now()}`,
       submittedAt: new Date(),
       completedAt: null,
     };
-    this.requestsSubject.next([newRequest, ...this.requestsSubject.getValue()]);
+    this.requestsSubject.next([optimistic, ...this.requestsSubject.getValue()]);
+
+    if (this.apiMode.isLive) {
+      this.http.post<{ data: DsrRequest }>(`${environment.dsrServiceUrl}/api/dsrs`, request)
+        .subscribe({
+          next: (res) => {
+            // Replace optimistic entry with server response (gets real MongoDB _id)
+            const updated = this.requestsSubject.getValue().map(r =>
+              r.id === optimistic.id ? { ...r, id: (res.data as any)._id ?? res.data.id } : r
+            );
+            this.requestsSubject.next(updated);
+          },
+          error: (err) => console.warn('[DsrService] Submit to backend failed (kept local):', err.message),
+        });
+    }
   }
 
   updateStatus(id: string, status: DsrStatus): void {
@@ -54,6 +104,13 @@ export class DsrService {
         : r
     );
     this.requestsSubject.next(updated);
+
+    if (this.apiMode.isLive) {
+      this.http.patch(`${environment.dsrServiceUrl}/api/dsrs/${id}/status`, { status })
+        .subscribe({
+          error: (err) => console.warn('[DsrService] Status PATCH to backend failed (kept local):', err.message),
+        });
+    }
   }
 
   trackById(_index: number, request: DsrRequest): string {

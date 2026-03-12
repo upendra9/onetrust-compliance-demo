@@ -2,6 +2,7 @@
   <nav>
     @for (item of navItems; track item.route) {
       <a [routerLink]="item.route"
+         queryParamsHandling="preserve"
          routerLinkActive="active"
          [routerLinkActiveOptions]="{exact: item.route === '/'}"
          class="nav-item">

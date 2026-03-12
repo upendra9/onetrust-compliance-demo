@@ -108,7 +108,13 @@
               <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
               <td>{{ r.domain }}</td>
               <td>{{ r.lastUpdated | date:'short' }}</td>
-              <td><button class="btn-link">Edit</button></td>
+              <td>
+                <button class="btn-link" 
+                        (click)="onToggleStatus(r)"
+                        [disabled]="r.category === 'functional'">
+                  Toggle Status
+                </button>
+              </td>
             </tr>
           }
         </tbody>

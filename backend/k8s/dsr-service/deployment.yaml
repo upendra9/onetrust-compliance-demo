@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dsr-service
+  namespace: onetrust
+  labels:
+    app: dsr-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dsr-service
+  template:
+    metadata:
+      labels:
+        app: dsr-service
+    spec:
+      containers:
+        - name: dsr-service
+          image: onetrust/dsr-service:latest
+          ports:
+            - containerPort: 3002
+
+          env:
+            - name: PORT
+              value: "3002"
+            - name: CORS_ORIGIN
+              value: "http://localhost:4200"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: onetrust-secrets
+                  key: mongo-uri
+            - name: KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: onetrust-config
+                  key: kafka-brokers
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3002
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"

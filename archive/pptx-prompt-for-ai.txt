@@ -1,0 +1,250 @@
+TASK: Create a professional 5-slide PowerPoint presentation (.pptx file) using the content and layout spec below.
+Save/export it as: onetrust-interview-prep.pptx
+
+================================================================
+BRAND COLORS
+================================================================
+Navy:       #1A1F36   (title bars, dark rows)
+Green:      #00A651   (accents, badges, quick-wins, green rows)
+White:      #FFFFFF   (slide body background, text on dark bg)
+Light Gray: #F4F4F6   (card and matrix backgrounds)
+Red:        #E53E3E   (alerts, warnings, callout borders)
+Amber:      #D97706   (threshold lines, NI metrics)
+
+================================================================
+GLOBAL STYLE (apply to every slide)
+================================================================
+- Font: Arial throughout
+- Every slide: full-width navy (#1A1F36) title bar at top, white bold text 36pt
+- Subtitle: 16pt white, inside same navy bar
+- Slide body: white background
+- Footer (bottom-left, 9pt, gray): "Independent Technical Analysis | March 2026"
+- Slide number (bottom-right, 9pt, gray)
+- NO decorative lines under titles
+
+================================================================
+SLIDE 1 — Tech Architecture
+================================================================
+TITLE: Inside OneTrust.com: A Technical Architecture Snapshot
+SUBTITLE: Independent analysis of the public-facing web platform
+
+LEFT COLUMN (stacked architecture rows — alternating colored label strips):
+Each row = colored label bar (full width of column, white bold text) + content text below in dark gray.
+
+Row 1 — GREEN label (#00A651): DELIVERY LAYER
+Content: Cloudflare WAF+CDN  |  Adobe CDN  |  jsDelivr
+
+Row 2 — NAVY label (#1A1F36): CMS / RENDERING
+Content: Adobe Experience Manager (AEM) — Server-Side Rendered
+
+Row 3 — GREEN label (#00A651): CLIENT LAYER
+Content: jQuery 3.x (34KB Legacy)  |  Custom Event Tracking
+
+Row 4 — NAVY label (#1A1F36): MARTECH / IDENTITY
+Content: Marketo  |  Okta SSO  |  /bin/consensus-api  |  /bin/blocklist
+
+GREEN BADGE below rows (rounded rectangle, bg #00A651, white bold text):
+"75+ Technologies Detected"
+
+RIGHT COLUMN (Key Findings):
+Section header: KEY FINDINGS (bold, navy)
+Bullet points:
+• CMS: Adobe Experience Manager (AEM) — confirmed via platform:'aem' in analytics config; no SPA framework
+• JS: jQuery 3.x (34KB) — legacy stack; no React, Vue, or Angular on primary domain
+• Delivery: Cloudflare WAF+CDN, Adobe CDN, jsDelivr — 250+ global PoPs for CMP script delivery
+• MarTech: Marketo forms, Okta SSO, /bin/blocklist competitor email filter, /bin/consensus-api form routing
+• SEO: JSON-LD Schema.org Organization markup; strong structured data; 75+ active technologies
+
+SPEAKER NOTES:
+Before this interview I did what I'd do on day one — understood the platform from the outside in.
+The AEM confirmation is not guesswork — it's in the analytics config object in the page source.
+The /bin/blocklist endpoint signals a mature marketing pipeline that actively prevents competitor leads.
+250+ PoPs shows I understand the product itself, not just the website — the CMP requires low-latency global delivery.
+Transition: OneTrust's own product is deployed here. So let's look at how it performs.
+
+================================================================
+SLIDE 2 — Core Web Vitals Audit
+================================================================
+TITLE: The Cobbler's Shoes: A Core Web Vitals Audit
+SUBTITLE: When your own product is your biggest performance bottleneck
+
+TOP-LEFT PANEL — LCP Comparison (visual bar chart):
+Header: LCP COMPARISON (bold, navy)
+Bar 1: label "Without CMP" | green bar | value "1.43s  GOOD" (green text)
+Dashed line: "── 2.5s Google Threshold ──" (amber #D97706, italic)
+Bar 2: label "With CMP" | red bar (2.5x wider than bar 1) | value "3.61s  POOR (+152%)" (red text)
+
+TOP-RIGHT PANEL — INP Breakdown:
+Header: INP: ACCEPT BUTTON RESPONSIVENESS (bold, navy)
+Subheader: Mobile P75 = 113ms  (threshold: 200ms)  [italic, gray]
+Three rows:
+  Green square  31%   Good
+  Amber square  38%   Needs Improvement
+  Red square    31%   Poor
+
+CALLOUT BOX (full width, red border #E53E3E, light red background #FEF2F2):
+"⚠  OneTrust's CMP — deployed on OneTrust's own website — is the primary driver of Core Web Vitals regressions on OneTrust's own website."
+
+NUMBERED BULLETS (6 items below callout):
+① LCP: 1.43s → 3.61s (+152%) — crosses Google's 2.5s threshold on every page load globally
+② INP: Accept button 31% Good / 31% Poor — Mobile P75 = 113ms vs 200ms threshold
+③ Render-blocking: Consent scripts load without async/defer — blocks FCP on every page load
+④ CSS: visibility+bottom triggers layout repaints; transform+opacity runs on GPU compositor at zero cost
+⑤ Bottleneck: updateGtmMacros largest execution cost; closeOptanonAlertBox = 11.16ms
+⑥ Analytics gap: Consent blocks GTM — bounced sessions = structurally incomplete funnel data
+
+SPEAKER NOTES:
+This is not a gotcha — every engineering team at scale carries this kind of technical debt.
+The 1.43s LCP baseline is actually very good; AEM and CDN are well-tuned.
+The jump to 3.61s is entirely the consent layer.
+INP became a Core Web Vital in March 2024 — 31% poor on the most-clicked element affects SEO ranking.
+CSS: visibility triggers layout; transform:translateY runs on the compositor thread at zero cost.
+The analytics gap is a business intelligence problem, not just performance.
+
+================================================================
+SLIDE 3 — Recommendations
+================================================================
+TITLE: Recommended Actions: Quick Wins to Strategic Modernization
+SUBTITLE: Prioritized by impact, feasibility and alignment with OneTrust's own product expertise
+
+LEFT COLUMN — 2x2 Priority Matrix:
+Draw a 2x2 grid with axis labels:
+  Y-axis: IMPACT  (High = top, Low = bottom)
+  X-axis: EFFORT  (Low = left, High = right)
+
+Quadrant top-left (bg #00A651, white text):
+QUICK WINS
+scheduler.yield — INP fix
+Delayed CMP A/B Test
+CSS animation refactor
+
+Quadrant top-right (bg #1A1F36, white text):
+STRATEGIC
+Edge SSR via Cloudflare Workers
+jQuery → Vanilla JS migration
+
+Quadrant bottom-left (bg #F4F4F6, dark text):
+LATER
+Lazy-load Marketo forms
+
+Quadrant bottom-right (bg #F4F4F6, dark text):
+DEFER
+
+RIGHT COLUMN — Action List:
+GREEN HEADER BAR (#00A651, white bold): QUICK WINS  (Days / Weeks)
+① scheduler.yield on #onetrust-accept-btn-handler → INP: 113ms → sub-50ms (5-10 line change)
+② CSS: transform+opacity vs visibility+bottom → GPU compositor, eliminates layout repaints globally
+③ Delayed CMP A/B Test → defer banner until after LCP fires → recovers to ~1.43s; zero code change
+
+NAVY HEADER BAR (#1A1F36, white bold): STRATEGIC  (Weeks / Quarters)
+④ jQuery phased migration → Vanilla JS, tied to AEM component roadmap (34KB savings)
+⑤ Lazy-load Marketo forms via Intersection Observer on /bin/consensus-api containers
+⑥ Edge SSR via Cloudflare Workers (already in stack) → eliminates CMP init latency at root
+
+CALLOUT BOX (green border #00A651, light green background):
+"Grounded in observed behavior on OneTrust.com — measured against public Web Vitals thresholds — consistent with techniques OneTrust recommends to its own customers."
+
+SPEAKER NOTES:
+I want to be specific, not generic. Any candidate can say improve performance.
+scheduler.yield is the current industry-standard answer to INP long-task problems — a few lines of code.
+The delayed CMP A/B test is highest-ROI, lowest-risk: no code change, just timing.
+On jQuery: not broken, but an accumulating cost. Phased migration tied to the AEM roadmap is right.
+On Edge SSR: Cloudflare Workers is already in their stack — I'm recommending they use existing investments more deeply.
+
+================================================================
+SLIDE 4 — Portal Analysis
+================================================================
+TITLE: The Customer Portal: Platform & Architecture Analysis
+SUBTITLE: Authenticated analysis of my.onetrust.com/s/ — Salesforce Experience Cloud confirmed
+
+LEFT COLUMN (same stacked row style as Slide 1):
+Row 1 — GREEN label: PLATFORM
+Content: Salesforce Experience Cloud — /s/ URL, ka* article IDs, 0TO topic IDs
+
+Row 2 — NAVY label: AI LAYER
+Content: AI Copilot (Einstein / LLM) — embedded on portal homepage
+
+Row 3 — GREEN label: SERVICE LAYER
+Content: Knowledge Articles (ka prefix)  |  Cases (/s/case/)  |  Community Topics
+
+Row 4 — NAVY label: IDENTITY
+Content: Okta SSO  |  Multilevel Navigation Menu (standard SF Experience Cloud component)
+
+TOP-RIGHT — Portal Modules:
+Header: 6 PORTAL MODULES (bold, navy)
+① Knowledge — KB articles, developer docs, API references
+② Support — submit/view cases, system status, contact support
+③ Community — discussions, groups, peer Q&A
+④ Training — courses, certifications, hands-on labs
+⑤ Success — webinars, idea exchange, news, partner list
+⑥ Partner Portal — partner resources and listings
+
+BOTTOM-RIGHT BOX (navy background #1A1F36, white text):
+RELEASE VERSIONING
+202601.1.6 = Year(2026) + Month(01) + Major(1) + Patch(6)
+Latest: January 29, 2026
+All 6 product pillars ship every release cycle
+
+CALLOUT BOX full-width (red border #E53E3E, light red background):
+"❌  Live Issues: JS TypeError modal on first load (LWC null ref)  |  OneTrust's own CMP fires on authenticated users  |  javascript:void(0) navigation links  |  Full CSR — no SSR  |  No skeleton screens"
+
+SPEAKER NOTES:
+I logged into the portal before this interview.
+The /s/ URL, ka prefix article IDs (18-char Salesforce record IDs), 0TO topic IDs, /s/case/Case/Default routing — textbook Salesforce Experience Cloud, confirmed from DOM.
+The AI Copilot on the homepage is their dog-fooding of AI governance.
+The JS TypeError is a real LWC lifecycle bug — it shows a modal on first visit to every portal user.
+Best talking point: the product OneTrust sells — consent management — fires on the portal that OneTrust's own paying customers log into.
+
+================================================================
+SLIDE 5 — Strategic Direction
+================================================================
+TITLE: OneTrust's Strategic Direction: 2025-2026 and Beyond
+SUBTITLE: From privacy compliance → real-time AI governance infrastructure
+
+TOP BANNER (full-width, green background #00A651, white bold text):
+Line 1 (large bold): THE BIG BET — Announced March 9, 2026: Real-Time AI Governance
+Line 2 (smaller): Shifting from static compliance checklists → a continuous control plane for AI systems
+
+MAIN SECTION — 2x2 card grid:
+Each card: light gray background (#F4F4F6), navy border (#1A1F36), green card title, dark body text
+
+Card 1 (top-left):
+Title: ① AI Guardrail Enforcement
+Body: Continuously inspects GenAI, ML models, and AI agents in production; detects guardrail violations in real time — no more point-in-time audits
+
+Card 2 (top-right):
+Title: ② AI Policy Manager
+Body: Prebuilt standards-aligned policy library; transforms policies into machine-readable, enforceable code applied dynamically inside data pipelines
+
+Card 3 (bottom-left):
+Title: ③ Data Policy Enforcement
+Body: Closes the enforcement gap — governance intent → operational control; auto-tracks ownership, purpose, lineage, and lifecycle across all AI data flows
+
+Card 4 (bottom-right):
+Title: ④ Azure OpenAI Integration (expanded)
+Body: AI agent governance across the Microsoft stack; foundation for multi-cloud AI oversight at enterprise scale
+
+BOTTOM STRIP (navy background #1A1F36, white text, 4 equal columns, centered):
+Column 1: >50% of orgs / expect governance budgets / to increase 20%+/yr
+Column 2: New CEO / "AI governance infrastructure" / not just privacy
+Column 3: IDC MarketScape / Leader 2025 / Data Privacy Compliance
+Column 4: 14,000+ customers / 50%+ of Fortune 500 / worldwide
+
+SPEAKER NOTES:
+OneTrust is pivoting from privacy compliance tool to the continuous control plane for all AI systems.
+The March 9, 2026 announcement is literally this week — 1 day before this interview.
+They no longer call themselves a privacy company — they say "responsible data and AI use."
+Frame AI Guardrail Enforcement as the moat: any competitor can build a consent banner.
+Building real-time AI guardrail inspection across models and agents is infrastructure-level differentiation.
+Close: The companies that win in the next 5 years won't just have a privacy policy — they'll have a continuous AI governance layer. OneTrust is building that layer.
+
+================================================================
+END OF SPEC
+================================================================
+Notes for the AI generating this:
+- Use python-pptx library if generating programmatically
+- Slide dimensions: standard widescreen 10" x 7.5"
+- Include all speaker notes exactly as written
+- Apply brand colors precisely — these are OneTrust's actual brand colors
+- Ensure all text fits within slide boundaries (no overflow)
+- Keep footer and slide number on every slide

@@ -1,0 +1,14 @@
+{
+  "/api/consents": {
+    "target": "http://localhost:3001",
+    "secure": false,
+    "logLevel": "debug",
+    "changeOrigin": true
+  },
+  "/api/dsrs": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "logLevel": "debug",
+    "changeOrigin": true
+  }
+}
