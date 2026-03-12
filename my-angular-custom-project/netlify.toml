@@ -1,0 +1,12 @@
+[build]
+  base    = "my-angular-custom-project"
+  command = "ng build --configuration=production"
+  publish = "dist/my-angular-custom-project/browser"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
