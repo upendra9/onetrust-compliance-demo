@@ -1,0 +1,53 @@
+graph TB
+    subgraph PUBLIC["🌐 PUBLIC MARKETING LAYER — onetrust.com"]
+        AEM["Adobe Experience Manager\n(AEM) — CMS"]
+        CF["Cloudflare\nWAF + CDN"]
+        JQ["jQuery 3.x\n(Legacy JS)"]
+        MK["Marketo\nForms + Lead Routing"]
+        OKT["Okta\nEnterprise SSO"]
+    end
+
+    subgraph PORTAL["🔐 CUSTOMER PORTAL — my.onetrust.com/s/"]
+        SFEC["Salesforce Experience Cloud\n(Portal Platform)"]
+        COPA["AI Copilot\n(Einstein / LLM)"]
+        KB["Knowledge Base\nArticles (ka prefix IDs)"]
+        CASE["Support Cases\nService Cloud"]
+        COMM["Community\nDiscussions + Groups"]
+        REL["Release Notes\nVersioned by Product"]
+    end
+
+    subgraph PRODUCTS["📦 PRODUCT PLATFORM — 7 Pillars, 31 Products"]
+        P1["🤖 AI Governance\nGuardrails · Policy Manager · Real-time"]
+        P2["🍪 Consent & Preferences\nCookie · Mobile · Universal"]
+        P3["📊 Data Use Governance\nCatalog · Discovery · DSR · DataGuidance"]
+        P4["🔐 Privacy Automation\nAssessments · Data Mapping · Incidents"]
+        P5["⚙️ Tech Risk & Compliance\nAudit · Cert · QRA · IT Risk"]
+        P6["🤝 Third-Party Management\nDue Diligence · Risk Exchange · Vendorpedia"]
+        P7["🏗️ Platform\nAccount · Dashboards · Integrations · Trust Center"]
+    end
+
+    subgraph INFRA["☁️ INFRASTRUCTURE LAYER"]
+        CDN["Global CDN\n250+ PoPs"]
+        ADOBE["Adobe CDN\nAsset Delivery"]
+        CW["Cloudflare Workers\n(Edge SSR — planned)"]
+        API["REST + GraphQL API\nGateway"]
+        GDM["Global Data Manager\nData Residency Controls"]
+    end
+
+    CF --> AEM
+    AEM --> JQ
+    AEM --> MK
+    OKT --> SFEC
+    SFEC --> COPA
+    SFEC --> KB
+    SFEC --> CASE
+    SFEC --> COMM
+    SFEC --> REL
+    SFEC --> PRODUCTS
+    P7 --> API
+    API --> PRODUCTS
+    INFRA --> PUBLIC
+    INFRA --> PORTAL
+    CDN --> PORTAL
+    ADOBE --> PUBLIC
+    GDM --> P3

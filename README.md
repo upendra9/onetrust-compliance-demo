@@ -1,160 +1,63 @@
-# OneTrust Privacy Dashboard
+# OneTrust Privacy & AI Governance Dashboard
 
-An Angular 19 privacy management dashboard with an event-driven microservices backend.
-Built as an interview preparation project demonstrating Angular, Kafka, Redis, MongoDB, and Kubernetes.
-
-**Live demo (mock mode):** [Deployed on Netlify](https://onetrust-interview-prep.netlify.app)
+An enterprise-grade privacy management platform demonstrating **Angular 19** standalone architecture and an **event-driven microservices** backend.
 
 ---
 
-## Project Structure
-
-```
-onetrust-company/
-├── my-angular-custom-project/   Angular 19 frontend
-└── backend/                     Node.js microservices (Kafka + Redis + MongoDB)
-```
-
----
-
-## Architecture & Design
-
-For a deep dive into the system design, file-level structure, and runtime sequences, see the following:
-
-- **[Main Architecture Guide](my-angular-custom-project/ARCHITECTURE.md)**: High-level overview of the app layers, feature pages, and the Live vs Mock data strategy.
-- **[Detailed Flow Diagrams](my-angular-custom-project/docs/diagrams.md)**: Comprehensive Mermaid diagrams covering bootstrap, lazy loading, and sequence flows.
-
----
-
-## Quick Start
-
-### Frontend only (mock data — no backend needed)
+## 🚀 Quick Start (Production/Live Mode)
 
 ```bash
-cd my-angular-custom-project
-npm install
-ng serve
-```
-Open [http://localhost:4200](http://localhost:4200)
-
-### Full stack (Angular + real backend)
-
-```bash
-# 1. Start all backend services (Docker required)
+# 1. Start all backend infrastructure (Docker + Kafka + Redis + MongoDB)
 ./backend/start.sh
 
-# 2. In a new terminal, start Angular
-cd my-angular-custom-project && ng serve
+# 2. Start the Angular Dashboard
+cd my-angular-custom-project && npm install && ng serve
 ```
-Open [http://localhost:4200?api=live](http://localhost:4200?api=live)
-
-> Add `?api=live` to any URL to switch from mock data to the real backend.
-> Remove it (or refresh without it) to go back to mock mode.
+Open **[http://localhost:4200?api=live](http://localhost:4200?api=live)** to see the full stack in action.
 
 ---
 
-## All Local URLs
+## 📂 Project Structure
 
-### Angular App
-| URL | Description |
-|-----|-------------|
-| [http://localhost:4200](http://localhost:4200) | Dashboard — **mock mode** |
-| [http://localhost:4200?api=live](http://localhost:4200?api=live) | Dashboard — **live backend** |
-| [http://localhost:4200/consent?api=live](http://localhost:4200/consent?api=live) | Consent Manager (live) |
-| [http://localhost:4200/dsr?api=live](http://localhost:4200/dsr?api=live) | DSR Workflow (live) |
-| [http://localhost:4200/ai-governance](http://localhost:4200/ai-governance) | AI Governance Registry |
+This repository is organized into two primary sub-projects:
 
-### Kafka UI — watch messages arrive in real time
-| URL | Description |
-|-----|-------------|
-| [http://localhost:8080](http://localhost:8080) | Kafka UI dashboard |
-| [http://localhost:8080/ui/clusters/local/topics](http://localhost:8080/ui/clusters/local/topics) | All Kafka topics |
-| [http://localhost:8080/ui/clusters/local/topics/consent.updated/messages](http://localhost:8080/ui/clusters/local/topics/consent.updated/messages) | Live `consent.updated` messages |
-| [http://localhost:8080/ui/clusters/local/consumer-groups](http://localhost:8080/ui/clusters/local/consumer-groups) | Consumer groups + lag |
-
-### consent-service REST API (port 3001)
-| URL | Description |
-|-----|-------------|
-| [http://localhost:3001/health](http://localhost:3001/health) | Health check |
-| [http://localhost:3001/api/consents](http://localhost:3001/api/consents) | All consents — `"source": "db"` vs `"source": "cache"` |
-| [http://localhost:3001/api/consents?domain=onetrust.com](http://localhost:3001/api/consents?domain=onetrust.com) | Filter by domain |
-| [http://localhost:3001/api/consents/count](http://localhost:3001/api/consents/count) | Active + total counts |
-
-### dsr-service REST API (port 3002)
-| URL | Description |
-|-----|-------------|
-| [http://localhost:3002/health](http://localhost:3002/health) | Health check |
-| [http://localhost:3002/api/dsrs](http://localhost:3002/api/dsrs) | All DSRs |
-| [http://localhost:3002/api/dsrs?status=submitted](http://localhost:3002/api/dsrs?status=submitted) | Filter by status |
-| [http://localhost:3002/api/dsrs/counts](http://localhost:3002/api/dsrs/counts) | Open / overdue / total |
-
-### Infrastructure
-| Service | URL / Host | Credentials |
-|---------|-----------|-------------|
-| MongoDB Compass | `localhost:27017` | `admin` / `secret` |
-| Redis CLI | `localhost:6379` | no auth |
-| Kafka broker | `localhost:9092` | no auth |
-
-**MongoDB Compass connection string:**
-```
-mongodb://admin:secret@localhost:27017/onetrust?authSource=admin
-```
-Collections: `consents` · `dsrs` · `processedevents`
+| Component | Description | Guide |
+|-----------|-------------|-------|
+| **`my-angular-custom-project/`** | **Frontend:** Angular 19 Dashboard with AI Governance & Consent tools. | [Frontend Guide](./my-angular-custom-project/README.md) |
+| **`backend/`** | **Backend:** Event-driven Node.js microservices (Kafka, Redis, MongoDB). | [Backend Guide](./backend/README.md) |
+| **`archive/`** | **Legacy:** Planning documents, slide generators, and interview prep assets. | [View Archive](./archive/) |
 
 ---
 
-## System Overview & Event Flow
+## 🏛️ Core Architecture
 
-```
-Angular (?api=live)
-  └─ consent-service :3001  ──Kafka──▶  dsr-service :3002
-       │ Redis read-through cache            │ idempotency log (processed_events)
-       │ MongoDB (consents)                  │ MongoDB (dsrs)
-       │                                     │
-       └─ publishes consent.updated ─────────┘
-         event when status changes
-```
+The platform uses a **Smart Service Layer** that allows the frontend to operate in two distinct modes without changing component code:
 
-**Event flow:**
-1. Angular changes a consent status → `PUT /api/consents/:id`
-2. consent-service saves to MongoDB, invalidates Redis cache, publishes `consent.updated` to Kafka
-3. dsr-service consumes the event, checks idempotency, links matching deletion DSRs
+1.  **Mock Mode (Default):** Runs standalone using bundled JSON assets.
+2.  **Live Mode (`?api=live`):** Connects to real microservices with automated fallback to mock data if the backend is unreachable.
 
-> For full architectural details including Live vs Mock data flow, see [ARCHITECTURE.md](my-angular-custom-project/ARCHITECTURE.md).
+### Master Navigation & Documentation
+
+- **[Master Architecture Guide](./my-angular-custom-project/ARCHITECTURE.md)**: High-level overview of layers and features.
+- **[Detailed Technical Diagrams](./my-angular-custom-project/docs/diagrams.md)**: File-level bootstrap, runtime sequences, and data flow strategies.
+- **[API Reference](./backend/README.md#browser-urls-open-these-to-watch-data-flow-live)**: Local endpoints for Kafka UI, Consent Service, and DSR Service.
 
 ---
 
-## Backend Details
+## 🛠️ Tech Stack
 
-See [backend/README.md](backend/README.md) for the full backend guide including:
-- Docker Compose setup
-- curl examples to seed and test data
-- Redis cache verification
-- Kubernetes deployment reference
-- Stop / restart commands
-
----
-
-## Angular Features
-
-| Route | Feature | Key Patterns |
-|-------|---------|--------------|
-| `/` | Dashboard | `combineLatest`, `OnPush`, KPI cards |
-| `/consent` | Consent Manager | Reactive forms, live preview, BehaviorSubject |
-| `/dsr` | DSR Workflow | HttpClient, query params, form submission |
-| `/ai-governance` | AI Registry | Risk filtering, RxJS `map`/`filter` |
+- **Frontend:** Angular 19, RxJS (State Management), SCSS, Mermaid (Diagrams-as-Code).
+- **Messaging:** Apache Kafka (Event Bus for service-to-service communication).
+- **Cache:** Redis (Read-through cache for high-performance consent lookups).
+- **Database:** MongoDB (Persistent storage for Privacy & AI metadata).
+- **Orchestration:** Docker Compose & Kubernetes (deployment manifests included).
 
 ---
 
-## Tech Stack
+## 💡 Key Design Patterns
+- **Optimistic UI Updates:** Changes reflect instantly, syncing with the backend in the background.
+- **Graceful Fallback:** "Zero-downtime" DX—if the backend fails, the app automatically switches to mock data.
+- **Event-Driven Idempotency:** The DSR service handles Kafka events safely, preventing duplicate processing.
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | Angular 19, RxJS, SCSS |
-| Backend | Node.js, Express |
-| Messaging | Apache Kafka (KafkaJS) |
-| Cache | Redis |
-| Database | MongoDB (Mongoose) |
-| Containers | Docker Compose |
-| Orchestration | Kubernetes (manifests in `backend/k8s/`) |
-| Deployment | Netlify (frontend, main branch only) |
+---
+© 2026 OneTrust Preparation Project
