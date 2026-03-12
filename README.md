@@ -4,8 +4,74 @@ An enterprise-grade privacy management platform demonstrating **Angular 19** sta
 
 ---
 
-## 🚀 Quick Start (Production/Live Mode)
+## 🏛️ Unified System Architecture (100,000-Foot View)
 
+This diagram shows how the **Angular Frontend** interacts with the **Microservices Backend** via a "Smart Service" layer that supports both Mock and Live data.
+
+```mermaid
+flowchart TB
+    User["User / Browser<br/>(Angular 19 Dashboard)"]
+
+    subgraph FRONTEND["Frontend Logic (Standalone)"]
+        direction TB
+        UI["UI Components<br/>(Dashboard, Consent, DSR, AI Gov)"]
+        MODE{API Mode Toggle}
+        MOCK_DATA["Local Mock Assets<br/>(JSON Files)"]
+    end
+
+    subgraph BACKEND["Backend Infrastructure (K8s / Docker Compose)"]
+        direction TB
+
+        subgraph SERVICES["Node.js Microservices"]
+            Consent["Consent Service<br/>(Port 3001)"]
+            DSR["DSR Service<br/>(Port 3002)"]
+        end
+
+        subgraph MESSAGING["Event Bus"]
+            Kafka["Apache Kafka<br/>(Topic: consent.updated)"]
+        end
+
+        subgraph STORAGE["Data & Cache"]
+            Mongo[("MongoDB<br/>(Persistent)")]
+            Redis[("Redis<br/>(Cache)")]
+        end
+    end
+
+    %% Frontend Internal Flow
+    User --> UI
+    UI --> MODE
+    MODE -->|Mock Mode| MOCK_DATA
+
+    %% Frontend to Backend Flow
+    MODE -->|Live Mode / Fallback| SERVICES
+
+    %% Backend Internal Flow
+    Consent <--> |Pub/Sub| Kafka
+    DSR <--> |Pub/Sub| Kafka
+
+    Consent --> Redis
+    Consent --> Mongo
+    DSR --> Mongo
+
+    %% Styling
+    style User fill:#455a64,color:#fff
+    style FRONTEND fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
+    style BACKEND fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style SERVICES fill:#bbdefb,stroke:#1976d2
+    style MESSAGING fill:#fff3e0,stroke:#e65100
+    style STORAGE fill:#f3e5f5,stroke:#7b1fa2
+```
+
+### High-Level Summary for Interview
+1.  **Smart Frontend:** Built with **Angular 19**, using a service-based architecture that toggles between **Mock JSON** and **Live REST APIs** (`?api=live`).
+2.  **Event-Driven Backend:** Two Node.js microservices decoupled by **Apache Kafka**. When a user updates consent, an event is fired, and the DSR service reacts asynchronously to link requests.
+3.  **High Performance:** Implements **Redis** as a read-through cache for the Consent Service and **MongoDB** for persistent storage.
+4.  **Resilient Design:** Features **Graceful Fallback**—if the backend is down, the frontend seamlessly switches to mock data to maintain a "zero-downtime" user experience.
+
+---
+
+## 🚀 Quick Start
+...
 ```bash
 # 1. Start all backend infrastructure (Docker + Kafka + Redis + MongoDB)
 ./backend/start.sh
