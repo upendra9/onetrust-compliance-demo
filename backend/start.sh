@@ -1,21 +1,22 @@
 #!/bin/bash
 # ── start.sh ──────────────────────────────────────────────────────────────────
-# Starts all backend infrastructure + microservices in one command.
+# Starts ALL backend services in one command via Docker Compose.
 # Run from repo root: ./backend/start.sh
-# Or from backend/: ./start.sh
+# Or from backend/:  ./start.sh
 #
-# What this does:
-#   1. Starts Docker Desktop if not running
-#   2. Starts Kafka + Zookeeper + Redis + MongoDB + Kafka UI via Docker Compose
-#   3. Waits for Kafka to be ready (takes ~15s on first run)
-#   4. Installs npm deps for both services (skipped if already installed)
-#   5. Starts consent-service and dsr-service in background with live logs
-#   6. Prints a summary of all running URLs
+# Services started:
+#   zookeeper      — Kafka dependency (no browser UI — internal only)
+#   kafka          — Message broker (use Kafka UI to inspect)
+#   redis          — Cache layer
+#   mongodb        — Database
+#   kafka-ui       — http://localhost:8080
+#   consent-service — http://localhost:3001/health
+#   dsr-service    — http://localhost:3002/health
 #
-# To stop everything: Ctrl+C  (kills both services; Docker containers keep running)
-# To stop Docker too: docker compose down
+# To stop everything: Ctrl+C or  docker compose down
+# To rebuild after code changes: docker compose up --build -d
 
-set -e  # exit on error
+set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -26,7 +27,7 @@ YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 RED='\033[0;31m'
 BOLD='\033[1m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 log()  { echo -e "${GREEN}[start]${NC} $1"; }
 warn() { echo -e "${YELLOW}[start]${NC} $1"; }
@@ -49,9 +50,11 @@ else
   log "Docker is already running"
 fi
 
-# ── Step 2: Start infrastructure via Docker Compose ───────────────────────────
-log "Starting infrastructure (Kafka, Redis, MongoDB, Kafka UI)..."
-docker compose up zookeeper kafka redis mongodb kafka-ui -d
+# ── Step 2: Start all services via Docker Compose ─────────────────────────────
+# --build rebuilds consent-service and dsr-service images if source changed.
+# -d runs everything in the background.
+log "Starting all services (Kafka, Redis, MongoDB, consent-service, dsr-service)..."
+docker compose up --build -d
 
 # ── Step 3: Wait for Kafka to be ready ───────────────────────────────────────
 log "Waiting for Kafka to be ready..."
@@ -74,69 +77,42 @@ if [ "$KAFKA_READY" = false ]; then
 fi
 log "Kafka is ready"
 
-# ── Step 4: Install npm dependencies (only if node_modules is missing) ────────
-if [ ! -d "consent-service/node_modules" ]; then
-  log "Installing consent-service dependencies..."
-  (cd consent-service && npm install --silent)
-else
-  log "consent-service dependencies already installed"
-fi
+# ── Step 4: Wait for Node services to be healthy ─────────────────────────────
+log "Waiting for consent-service and dsr-service to be healthy..."
+echo -n "  "
+for i in $(seq 1 20); do
+  CONSENT_OK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/health 2>/dev/null || echo "000")
+  DSR_OK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health 2>/dev/null || echo "000")
+  if [ "$CONSENT_OK" = "200" ] && [ "$DSR_OK" = "200" ]; then
+    echo ""
+    log "Both services are healthy"
+    break
+  fi
+  echo -n "."
+  sleep 3
+done
+echo ""
 
-if [ ! -d "dsr-service/node_modules" ]; then
-  log "Installing dsr-service dependencies..."
-  (cd dsr-service && npm install --silent)
-else
-  log "dsr-service dependencies already installed"
-fi
-
-# ── Step 5: Start microservices ───────────────────────────────────────────────
-log "Starting consent-service on :3001..."
-MONGO_URI="mongodb://admin:secret@localhost:27017/onetrust?authSource=admin" \
-REDIS_URL="redis://localhost:6379" \
-KAFKA_BROKERS="localhost:9092" \
-PORT=3001 \
-  node consent-service/src/index.js &
-CONSENT_PID=$!
-
-log "Starting dsr-service on :3002..."
-MONGO_URI="mongodb://admin:secret@localhost:27017/onetrust?authSource=admin" \
-KAFKA_BROKERS="localhost:9092" \
-PORT=3002 \
-  node dsr-service/src/index.js &
-DSR_PID=$!
-
-# ── Step 6: Summary ───────────────────────────────────────────────────────────
-sleep 2
+# ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${BOLD}  Backend is running!${NC}"
+echo -e "${BOLD}  All services are running!${NC}"
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "  ${CYAN}consent-service${NC}  →  http://localhost:3001/health"
-echo -e "  ${CYAN}dsr-service${NC}      →  http://localhost:3002/health"
-echo -e "  ${CYAN}Kafka UI${NC}         →  http://localhost:8080"
-echo -e "  ${CYAN}MongoDB${NC}          →  localhost:27017  (admin/secret)"
-echo -e "  ${CYAN}Redis${NC}            →  localhost:6379"
+echo -e "  ${CYAN}consent-service${NC}   →  http://localhost:3001/health"
+echo -e "  ${CYAN}dsr-service${NC}       →  http://localhost:3002/health"
+echo -e "  ${CYAN}Kafka UI${NC}          →  http://localhost:8080"
+echo -e "  ${CYAN}MongoDB${NC}           →  localhost:27017  (admin/secret)"
+echo -e "  ${CYAN}Redis${NC}             →  localhost:6379"
 echo ""
+echo -e "  ${YELLOW}Zookeeper${NC} — no browser UI (internal Kafka dependency only)"
+echo -e "  ${YELLOW}           Check its status via: docker compose ps zookeeper${NC}"
+echo ""
+echo -e "  ${CYAN}Angular mock mode${NC} →  http://localhost:4200"
 echo -e "  ${CYAN}Angular live mode${NC} →  http://localhost:4200${BOLD}?api=live${NC}"
 echo ""
-echo -e "  ${YELLOW}Press Ctrl+C to stop the Node.js services${NC}"
-echo -e "  ${YELLOW}(Docker containers keep running — stop with: docker compose down)${NC}"
+echo -e "  ${YELLOW}To stop everything:   docker compose down${NC}"
+echo -e "  ${YELLOW}To rebuild services:  docker compose up --build -d${NC}"
+echo -e "  ${YELLOW}To view logs:         docker compose logs -f consent-service dsr-service${NC}"
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-
-# ── Keep running — show logs from both services ───────────────────────────────
-# Trap Ctrl+C to cleanly kill both service processes
-cleanup() {
-  echo ""
-  warn "Stopping Node.js services..."
-  kill $CONSENT_PID 2>/dev/null || true
-  kill $DSR_PID 2>/dev/null || true
-  warn "Services stopped. Docker containers are still running."
-  warn "To stop Docker too: cd backend && docker compose down"
-  exit 0
-}
-trap cleanup INT TERM
-
-# Wait for both background processes (keeps script alive, shows their logs)
-wait $CONSENT_PID $DSR_PID
