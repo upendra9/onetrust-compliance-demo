@@ -7,18 +7,38 @@
 ## How the App Works (High Level)
 
 ```mermaid
-flowchart LR
-    U["👤 User"] --> B["App Loads"]
-    B --> R["Router picks a Page"]
-    R --> P["Page renders"]
-    P --> S["Service provides data"]
-    S --> U
+flowchart TD
+    A["Browser"] --> B["main.ts\nbootstrapApplication"]
+    B --> C["app.config.ts\nRouter + HttpClient + Interceptor"]
+    C --> D["app.component\nHeader + Sidebar + router-outlet"]
+    D --> E["auth.guard.ts\nCanActivateFn\nallow or redirect"]
+    E -->|"lazy loadComponent"| F1["Dashboard\ncombineLatest 3 services\nasync pipe + OnPush"]
+    E -->|"lazy loadComponent"| F2["Consent Manager\nReactive Form\nvalueChanges live preview"]
+    E -->|"lazy loadComponent"| F3["AI Governance\nBehaviorSubject filter\nRiskLevelPipe"]
+    E -->|"lazy loadComponent"| F4["DSR Workflow\nHttpClient on init\nActivatedRoute query params"]
+    F1 & F2 --> G1["consent.service\nBehaviorSubject state"]
+    F1 & F3 --> G2["ai-governance.service\nBehaviorSubject state"]
+    F1 & F4 --> G3["dsr.service\nBehaviorSubject + HttpClient"]
+    G3 --> H["auth-interceptor.ts\nadds Auth header\nlogs timing + catches errors"]
+    H --> I["dsr-mock.json\nmock API response"]
+    G1 & G2 & G3 --> J["BehaviorSubject\nasObservable to components\nasync pipe auto-manages lifecycle"]
+    J -->|"emits on change"| F1 & F2 & F3 & F4
 
-    style U fill:#455a64,color:#fff
-    style B fill:#1a73e8,color:#fff
-    style R fill:#e65100,color:#fff
-    style P fill:#1b5e20,color:#fff
-    style S fill:#4a148c,color:#fff
+    style A fill:#455a64,color:#fff
+    style B fill:#0d47a1,color:#fff
+    style C fill:#1565c0,color:#fff
+    style D fill:#4a148c,color:#fff
+    style E fill:#e65100,color:#fff
+    style F1 fill:#1b5e20,color:#fff
+    style F2 fill:#1b5e20,color:#fff
+    style F3 fill:#1b5e20,color:#fff
+    style F4 fill:#1b5e20,color:#fff
+    style G1 fill:#2e7d32,color:#fff
+    style G2 fill:#2e7d32,color:#fff
+    style G3 fill:#2e7d32,color:#fff
+    style H fill:#bf360c,color:#fff
+    style I fill:#37474f,color:#fff
+    style J fill:#6a1b9a,color:#fff
 ```
 
 ---
