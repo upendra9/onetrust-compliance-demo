@@ -99,13 +99,23 @@
     @if (records$ | async; as records) {
       <table class="data-table">
         <thead>
-          <tr><th>Category</th><th>Status</th><th>Domain</th><th>Last Updated</th><th>Action</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Requester</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Domain</th>
+            <th>Last Updated</th>
+            <th>Action</th>
+          </tr>
         </thead>
         <tbody>
           @for (r of records; track r.id) {
             <tr>
-              <td>{{ r.category }}</td>
-              <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
+              <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
+              <td class="email-cell">{{ r.requesterEmail || 'Anonymous' }}</td>
+              <td><span class="category-tag">{{ r.category | titlecase }}</span></td>
+              <td><span class="status-pill status--{{ r.status }}">{{ r.status | titlecase }}</span></td>
               <td>{{ r.domain }}</td>
               <td>{{ r.lastUpdated | date:'short' }}</td>
               <td>
