@@ -121,6 +121,21 @@ A pre-configured Postman collection is included to test the microservices direct
 
 ---
 
+## 💻 API Quick Reference (curl)
+
+Test the backend services directly from your terminal.
+
+| Service | Action | Command | Expected Response (Success) |
+| :--- | :--- | :--- | :--- |
+| **Consent** | Health | `curl http://localhost:3001/health` | `{"status":"ok","service":"consent-service"}` |
+| **Consent** | List | `curl http://localhost:3001/api/consents` | `{"source":"cache","data":[{...}]}` *(Shows Redis Hit)* |
+| **Consent** | Toggle | `curl -X PUT http://localhost:3001/api/consents/ID -d '{"status":"opted-out"}'` | `{"success":true,"data":{...}}` *(Triggers Kafka)* |
+| **DSR** | Health | `curl http://localhost:3002/health` | `{"status":"ok","service":"dsr-service"}` |
+| **DSR** | Queue | `curl http://localhost:3002/api/dsrs` | `[{"_id":"...","type":"deletion", ...}]` |
+| **DSR** | Counts | `curl http://localhost:3002/api/dsrs/counts` | `{"open":5,"overdue":1,"total":12}` |
+
+---
+
 ## 📂 Project Structure
 
 This repository is organized into two primary sub-projects:
