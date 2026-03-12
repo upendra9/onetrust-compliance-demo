@@ -22,7 +22,7 @@ export class DsrService {
   // Mock mode pre-seeds so the UI is never blank during demos
   private requestsSubject     = new BehaviorSubject<DsrRequest[]>(this.apiMode.isLive ? [] : this.seedData());
   private backendDownSubject  = new BehaviorSubject<string | null>(null);
-  private kafkaEventsSubject  = new BehaviorSubject<KafkaEvent[]>(this.apiMode.isLive ? [] : this.seedKafkaEvents());
+  private kafkaEventsSubject  = new BehaviorSubject<KafkaEvent[]>(this.apiMode.isLive ? [] : this.seedKafkaEvents().slice(0, 10));
 
   requests$:     Observable<DsrRequest[]> = this.requestsSubject.asObservable();
   // Emits a human-readable error message when live backend is unreachable, null when healthy
@@ -131,7 +131,7 @@ export class DsrService {
       return of(this.seedKafkaEvents());
     }
     return this.http.get<KafkaEvent[]>(`${environment.dsrServiceUrl}/api/events?limit=10`).pipe(
-      tap(events => this.kafkaEventsSubject.next(events)),
+      tap(events => this.kafkaEventsSubject.next(events.slice(0, 10))),
       catchError(err => {
         console.warn('[DsrService] Failed to load Kafka events:', err.message);
         this.kafkaEventsSubject.next([]); // clear — no mock data in live mode
