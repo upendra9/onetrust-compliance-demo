@@ -7,7 +7,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, catchError, tap, map } from 'rxjs';
+import { BehaviorSubject, Observable, of, catchError, tap, map, throwError } from 'rxjs';
 import { DsrRequest, DsrStatus, DsrType } from '../models/dsr.model';
 import { ApiModeService } from './api-mode.service';
 import { environment } from '../../../environments/environment';
@@ -18,8 +18,12 @@ export class DsrService {
   private http = inject(HttpClient);
   private apiMode = inject(ApiModeService);
 
-  private requestsSubject = new BehaviorSubject<DsrRequest[]>(this.seedData());
-  requests$: Observable<DsrRequest[]> = this.requestsSubject.asObservable();
+  private requestsSubject    = new BehaviorSubject<DsrRequest[]>(this.seedData());
+  private backendDownSubject = new BehaviorSubject<string | null>(null);
+
+  requests$:     Observable<DsrRequest[]> = this.requestsSubject.asObservable();
+  // Emits a human-readable error message when live backend is unreachable, null when healthy
+  backendDown$:  Observable<string | null> = this.backendDownSubject.asObservable();
 
   // Derived observables
   overdueCount$: Observable<number> = new Observable(observer => {
@@ -47,11 +51,11 @@ export class DsrService {
       );
     }
 
-    // Live mode — calls real backend with graceful fallback to mock.
-    // MongoDB returns _id (ObjectId string); normalize to id for the Angular model.
-    // MongoDB uses createdAt (timestamps: true); normalize to submittedAt.
+    // Live mode — calls real backend. Does NOT silently fall back.
+    // If backend is unreachable, sets backendDown$ so the UI shows a prominent warning.
     return this.http.get<any[]>(`${environment.dsrServiceUrl}/api/dsrs`).pipe(
       tap(raw => {
+        this.backendDownSubject.next(null); // backend is healthy — clear any previous warning
         const normalized: DsrRequest[] = raw.map(r => ({
           ...r,
           id: r._id ?? r.id,
@@ -62,7 +66,10 @@ export class DsrService {
       }),
       map(raw => raw as DsrRequest[]),
       catchError(err => {
-        console.warn('[DsrService] Backend unreachable, falling back to mock:', err.message);
+        const msg = `Live backend unreachable (${environment.dsrServiceUrl}) — ${err.message ?? err.status ?? 'connection refused'}. Showing mock data instead.`;
+        console.warn('[DsrService]', msg);
+        this.backendDownSubject.next(msg); // ← component will display this prominently
+        // Still show mock data so the page isn't blank, but the banner makes it clear what happened
         return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
           tap(data => this.requestsSubject.next(data)),
           catchError(() => of(this.seedData()))

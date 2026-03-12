@@ -27,7 +27,8 @@ export class DsrComponent implements OnInit, OnDestroy {
   private fb       = inject(FormBuilder);
   private destroy$ = new Subject<void>();
 
-  requests$ = this.dsrSvc.requests$;
+  requests$    = this.dsrSvc.requests$;
+  backendDown$ = this.dsrSvc.backendDown$;
   showForm  = false;
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template

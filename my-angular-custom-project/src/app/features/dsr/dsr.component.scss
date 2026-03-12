@@ -1,5 +1,41 @@
 .dsr-page { padding: 24px; }
 
+.backend-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: #fff3cd;
+  border: 2px solid #f59e0b;
+  border-left: 6px solid #d97706;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+
+  &__icon { font-size: 28px; flex-shrink: 0; line-height: 1; }
+
+  &__body {
+    flex: 1;
+    strong { display: block; font-size: 15px; font-weight: 700; color: #92400e; margin-bottom: 6px; }
+    p { margin: 4px 0; font-size: 13px; color: #78350f; line-height: 1.5; }
+    code { background: #fde68a; padding: 1px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+  }
+
+  &__retry {
+    flex-shrink: 0;
+    background: #d97706;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    align-self: center;
+    &:hover { background: #b45309; }
+  }
+}
+
 .page-header {
   display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;
   h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
