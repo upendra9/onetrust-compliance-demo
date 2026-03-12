@@ -1,0 +1,76 @@
+const { Kafka } = require('kafkajs');
+const { Dsr, ProcessedEvent } = require('./db');
+
+// ── Kafka Client ──────────────────────────────────────────────────────────────
+const kafka = new Kafka({
+  clientId: 'dsr-service',
+  brokers: (process.env.KAFKA_BROKERS || 'localhost:9092').split(','),
+  retry: {
+    retries: 5,
+    initialRetryTime: 1000,
+  },
+});
+
+// ── Consumer ──────────────────────────────────────────────────────────────────
+// groupId: All instances of dsr-service share this group ID.
+//   → Kafka load-balances partitions across instances in the same group.
+//   → If you scale to 2 replicas, each partition goes to one replica only (no double processing).
+//
+// fromBeginning: false
+//   → On first start, consume only new messages (not the full event history).
+//   → Set to true only if you need to replay historical events on fresh startup.
+const consumer = kafka.consumer({
+  groupId: 'dsr-service-group',
+  sessionTimeout: 30000,
+});
+
+async function startConsumer() {
+  await consumer.connect();
+  await consumer.subscribe({ topic: 'consent.updated', fromBeginning: false });
+
+  await consumer.run({
+    eachMessage: async ({ message }) => {
+      const event = JSON.parse(message.value.toString());
+      console.log(`[Kafka] Received "${event.eventType}" | eventId=${event.eventId}`);
+
+      // ── Step 1: Idempotency check ───────────────────────────────────────────
+      // Try to insert the eventId into the processed_events collection.
+      // If it already exists (MongoDB error code 11000 = duplicate key),
+      // this event was already handled — skip processing.
+      try {
+        await ProcessedEvent.create({ eventId: event.eventId });
+      } catch (err) {
+        if (err.code === 11000) {
+          console.log(`[Kafka] Duplicate event — already processed ${event.eventId}, skipping`);
+          return;
+        }
+        throw err; // re-throw unexpected errors
+      }
+
+      // ── Step 2: Business logic ──────────────────────────────────────────────
+      // When a consent is opted-out, check if there's a pending deletion DSR
+      // for the same requester. If so, link the consent event to the DSR.
+      // This simulates cross-service coordination via events (not direct HTTP calls).
+      if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
+        const linkedDsr = await Dsr.findOne({
+          requesterEmail: event.payload.requesterEmail,
+          type: 'deletion',
+          status: { $in: ['submitted', 'in-progress'] },
+        });
+
+        if (linkedDsr) {
+          linkedDsr.linkedConsentId = event.payload.consentId;
+          linkedDsr.notes += `\n[auto] Consent opted-out for category "${event.payload.category}" at ${event.timestamp}`;
+          await linkedDsr.save();
+          console.log(`[Kafka] Linked consent event to DSR ${linkedDsr._id} for ${event.payload.requesterEmail}`);
+        } else {
+          console.log(`[Kafka] No matching deletion DSR found for ${event.payload.requesterEmail}`);
+        }
+      }
+    },
+  });
+
+  console.log('[Kafka] Consumer running — listening to topic "consent.updated"');
+}
+
+module.exports = { startConsumer };

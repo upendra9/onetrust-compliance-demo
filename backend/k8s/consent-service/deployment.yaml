@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consent-service
+  namespace: onetrust
+  labels:
+    app: consent-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: consent-service
+  template:
+    metadata:
+      labels:
+        app: consent-service
+    spec:
+      containers:
+        - name: consent-service
+          image: onetrust/consent-service:latest
+          ports:
+            - containerPort: 3001
+
+          env:
+            - name: PORT
+              value: "3001"
+            - name: CORS_ORIGIN
+              value: "http://localhost:4200"
+
+            # Sensitive credentials come from a Secret (not a ConfigMap)
+            # Interview point: never put passwords in ConfigMaps — they are base64
+            # encoded in Secrets, which can be restricted by RBAC.
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: onetrust-secrets
+                  key: mongo-uri
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: onetrust-secrets
+                  key: redis-url
+
+            # Non-sensitive config comes from a ConfigMap
+            - name: KAFKA_BROKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: onetrust-config
+                  key: kafka-brokers
+
+          # Liveness probe: K8s restarts the container if this fails.
+          # Use it to detect deadlocks or hung processes.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+          # Readiness probe: K8s removes the pod from the Service's endpoint list
+          # while this fails. Use it to signal "not ready to accept traffic yet"
+          # (e.g. still connecting to Kafka/MongoDB on startup).
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
