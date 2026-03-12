@@ -1,5 +1,9 @@
 # Technical Deep-Dive — Angular Architecture
 
+> **Raw Mermaid source files (open in VS Code or mermaid.live):**
+> - [`app-flow.mmd`](./app-flow.mmd) — Full end-to-end app flow (Browser → Bootstrap → Shell → Guard → Pages → Services → BehaviorSubject loop)
+> - [`test-flow.mmd`](./test-flow.mmd) — Full test flow (Jasmine unit → TestBed integration → HttpTestingController → Karma runner → Mocha comparison)
+
 This guide explains the "how" behind the dashboard. If the interviewer asks about **Angular best practices**, **Performance**, or **State Management**, use these diagrams.
 
 ---
