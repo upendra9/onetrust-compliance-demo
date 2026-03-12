@@ -139,9 +139,9 @@ Use these steps to demonstrate the full-stack event-driven capabilities.
     *   Switch to the **Kafka UI** tab.
     *   Observe the new message with Alice's email published by the `consent-service`.
 3.  **Step 3: The Coordination (DSR)**
-    *   Check the [DSR API List](http://localhost:3002/api/dsrs).
-    *   Verify that Alice Johnson's DSR now has a `linkedConsentId` populated.
-    *   **Talking Point:** "The DSR service reacted to the Kafka event asynchronously to link the privacy request."
+    *   Navigate to the [DSR Queue](http://localhost:4200/dsr?api=live).
+    *   Verify that Alice Johnson's request now shows a **🔗 Linked to Consent** badge.
+    *   **Talking Point:** "The DSR service reacted to the Kafka event asynchronously and updated the UI state to show the link."
 
 ### 3. The Resilience Check
 *   Stop the Docker containers and refresh the Angular app.

@@ -43,7 +43,12 @@
 .id-cell { font-family: monospace; font-size: 11px; color: #718096; }
 
 .requester-name  { font-weight: 600; }
-.requester-email { font-size: 11px; color: #718096; }
+.requester-email { font-size: 11px; color: #718096; margin-bottom: 4px; }
+
+.badge {
+  display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+  &--linked { background: #ebf8ff; color: #3182ce; border: 1px solid #bee3f8; cursor: help; }
+}
 
 .tag { background: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 4px; font-size: 11px; white-space: nowrap; }
 

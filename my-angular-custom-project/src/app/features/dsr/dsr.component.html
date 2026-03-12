@@ -70,6 +70,11 @@
               <td>
                 <div class="requester-name">{{ r.requesterName }}</div>
                 <div class="requester-email">{{ r.requesterEmail }}</div>
+                @if (r.linkedConsentId) {
+                  <span class="badge badge--linked" [title]="r.notes">
+                    🔗 Linked to Consent
+                  </span>
+                }
               </td>
               <td><span class="tag">{{ r.type }}</span></td>
               <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
