@@ -68,6 +68,59 @@ flowchart TB
 
 ---
 
+## Deployment & Infrastructure Overview
+
+A 100,000-foot view of how the platform is orchestrated and connected.
+
+```mermaid
+flowchart TB
+    User["User / Browser<br/>(Angular Dashboard)"]
+
+    subgraph K8S["Kubernetes Cluster / Docker Compose"]
+        direction TB
+        
+        subgraph APPS["Microservices"]
+            Consent["Consent Service<br/>(Node.js)"]
+            DSR["DSR Service<br/>(Node.js)"]
+        end
+
+        subgraph MSG["Messaging Layer"]
+            Kafka["Apache Kafka<br/>(Event Bus)"]
+        end
+
+        subgraph DATA["Data & Cache Layer"]
+            Mongo[("MongoDB<br/>(Primary DB)")]
+            Redis[("Redis<br/>(Fast Cache)")]
+        end
+    end
+
+    User --> |HTTP / REST| Consent
+    User --> |HTTP / REST| DSR
+
+    Consent <--> |Pub/Sub| Kafka
+    DSR <--> |Pub/Sub| Kafka
+
+    Consent --> Redis
+    Consent --> Mongo
+    DSR --> Mongo
+
+    style User fill:#455a64,color:#fff
+    style K8S fill:#f5f5f5,stroke:#9e9e9e,stroke-dasharray: 5 5
+    style Consent fill:#1b5e20,color:#fff
+    style DSR fill:#1b5e20,color:#fff
+    style Kafka fill:#e65100,color:#fff
+    style Mongo fill:#0d47a1,color:#fff
+    style Redis fill:#4a148c,color:#fff
+```
+
+### Infrastructure Summary
+- **Orchestration:** The backend is containerized and managed via **Kubernetes** or **Docker Compose**.
+- **Messaging (Kafka):** Acts as the asynchronous backbone, allowing services to communicate via events (e.g., `consent.updated`) without direct coupling.
+- **Persistence (MongoDB):** Standard document store for consent records and DSR requests.
+- **Caching (Redis):** Provides a high-speed read-through cache for the Consent Service.
+
+---
+
 ---
 
 ## Live vs Mock Data Flow (Implemented)
