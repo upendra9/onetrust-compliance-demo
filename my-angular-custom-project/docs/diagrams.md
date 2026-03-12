@@ -205,8 +205,8 @@ This project implements a flexible data-fetching strategy that allows it to run 
 ```mermaid
 flowchart TD
     subgraph START["Mode Selection (ApiModeService)"]
-        U["Browser URL / Session Storage"] --> |"?api=live"| LMODE["🟢 Live Mode"]
-        U --> |Default / "?api=mock"| MMODE["🟡 Mock Mode"]
+        U["Browser URL / Session Storage"] --> |api=live| LMODE["Live Mode"]
+        U --> |Default / api=mock| MMODE["Mock Mode"]
     end
 
     subgraph REQ["Request Execution (DsrService)"]

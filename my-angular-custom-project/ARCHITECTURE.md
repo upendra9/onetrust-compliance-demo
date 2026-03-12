@@ -97,7 +97,7 @@ The `ApiModeService` acts as a global toggle, while feature services like `DsrSe
 
 ```mermaid
 flowchart TD
-    U["👤 User / Component"] --> S["Service (e.g. DsrService)"]
+    U["User / Component"] --> S["Service (e.g. DsrService)"]
     S --> MODE{Is Live?}
     
     MODE -->|No| M["Load Mock JSON<br/>(assets/data/dsr-mock.json)"]
