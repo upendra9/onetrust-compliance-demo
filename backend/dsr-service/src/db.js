@@ -43,12 +43,26 @@ const processedEventSchema = new mongoose.Schema({
   processedAt: { type: Date, default: Date.now },
 });
 
-const Dsr = mongoose.model('Dsr', dsrSchema);
+// ── Kafka Event Log Schema ────────────────────────────────────────────────────
+// Full audit log of every Kafka message received by this service.
+// Exposed via GET /api/events so the Angular UI can display received events.
+// Separate from ProcessedEvent (idempotency) — this is for observability.
+const kafkaEventLogSchema = new mongoose.Schema({
+  messageId:   { type: String, required: true },  // Kafka offset or eventId
+  topic:       { type: String, required: true },
+  eventType:   { type: String, required: true },
+  content:     { type: mongoose.Schema.Types.Mixed, required: true }, // full payload
+  linkedDsrId: { type: String, default: null },   // set if event was linked to a DSR
+  receivedAt:  { type: Date, default: Date.now },
+});
+
+const Dsr            = mongoose.model('Dsr', dsrSchema);
 const ProcessedEvent = mongoose.model('ProcessedEvent', processedEventSchema);
+const KafkaEventLog  = mongoose.model('KafkaEventLog', kafkaEventLogSchema);
 
 async function connectDB(uri) {
   await mongoose.connect(uri);
   console.log('[MongoDB] Connected to DSR database');
 }
 
-module.exports = { Dsr, ProcessedEvent, connectDB };
+module.exports = { Dsr, ProcessedEvent, KafkaEventLog, connectDB };

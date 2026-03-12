@@ -111,4 +111,48 @@
       </table>
     </div>
   }
+
+  <!-- Kafka Event Feed — shows received Kafka messages from consent.updated topic -->
+  @if (kafkaEvents$ | async; as events) {
+    <div class="events-panel">
+      <div class="events-header">
+        <span class="events-title">📨 Kafka Event Feed</span>
+        <span class="events-subtitle">topic: consent.updated — {{ events.length }} events received</span>
+      </div>
+      @if (events.length === 0) {
+        <div class="events-empty">No Kafka events received yet. Events appear here when consent.updated messages are consumed.</div>
+      } @else {
+        <table class="data-table events-table">
+          <thead>
+            <tr>
+              <th>Message ID</th>
+              <th>Topic</th>
+              <th>Event Type</th>
+              <th>Content</th>
+              <th>Linked DSR</th>
+              <th>Received At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of events; track trackByEventId($index, e)) {
+              <tr [class.event-linked]="e.linkedDsrId">
+                <td class="id-cell">{{ e.messageId }}</td>
+                <td><span class="tag tag--topic">{{ e.topic }}</span></td>
+                <td><span class="tag tag--event">{{ e.eventType }}</span></td>
+                <td class="content-cell" [title]="contentPreview(e.content)">{{ contentPreview(e.content) }}</td>
+                <td>
+                  @if (e.linkedDsrId) {
+                    <span class="badge badge--linked">🔗 {{ e.linkedDsrId }}</span>
+                  } @else {
+                    <span class="no-link">—</span>
+                  }
+                </td>
+                <td>{{ e.receivedAt | date:'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
 </div>

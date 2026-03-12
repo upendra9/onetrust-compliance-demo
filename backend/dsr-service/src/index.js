@@ -2,7 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const { connectDB } = require('./db');
 const { startConsumer } = require('./kafka');
-const dsrRoutes = require('./routes/dsr.routes');
+const dsrRoutes    = require('./routes/dsr.routes');
+const eventsRoutes = require('./routes/events.routes');
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -16,7 +17,8 @@ app.use(cors({
 app.use(express.json());
 
 // ── Routes ────────────────────────────────────────────────────────────────────
-app.use('/api/dsrs', dsrRoutes);
+app.use('/api/dsrs',   dsrRoutes);
+app.use('/api/events', eventsRoutes);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'dsr-service' });

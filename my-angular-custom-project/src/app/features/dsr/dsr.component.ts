@@ -29,6 +29,7 @@ export class DsrComponent implements OnInit, OnDestroy {
 
   requests$    = this.dsrSvc.requests$;
   backendDown$ = this.dsrSvc.backendDown$;
+  kafkaEvents$ = this.dsrSvc.kafkaEvents$;
   showForm  = false;
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template
@@ -55,6 +56,7 @@ export class DsrComponent implements OnInit, OnDestroy {
 
   refresh(): void {
     this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    this.dsrSvc.loadKafkaEvents().pipe(takeUntil(this.destroy$)).subscribe();
   }
 
   openForm(): void {
@@ -98,6 +100,11 @@ export class DsrComponent implements OnInit, OnDestroy {
   }
 
   trackById(_i: number, r: DsrRequest): string { return r.id; }
+  trackByEventId(_i: number, e: { _id: string; messageId: string }): string { return e._id ?? e.messageId; }
+
+  contentPreview(content: Record<string, unknown>): string {
+    return JSON.stringify(content).slice(0, 120) + (JSON.stringify(content).length > 120 ? '…' : '');
+  }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 }

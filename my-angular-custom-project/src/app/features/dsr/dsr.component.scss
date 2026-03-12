@@ -102,3 +102,57 @@
   padding: 3px 10px; border-radius: 4px; border: none; font-size: 12px; font-weight: 600; cursor: pointer;
   &--complete { background: #c6f6d5; color: #276749; &:hover { background: #9ae6b4; } }
 }
+
+// ── Kafka Event Feed ───────────────────────────────────────────────────────────
+.events-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #e65100;
+  border-radius: 8px;
+  padding: 20px;
+  margin-top: 24px;
+}
+
+.events-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.events-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1f36;
+}
+
+.events-subtitle {
+  font-size: 12px;
+  color: #718096;
+}
+
+.events-empty {
+  font-size: 13px;
+  color: #a0aec0;
+  padding: 20px 0;
+  text-align: center;
+}
+
+.events-table {
+  tr.event-linked td { background: #fffaf0; }
+}
+
+.content-cell {
+  font-family: monospace;
+  font-size: 11px;
+  color: #4a5568;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.tag--topic { background: #e9d8fd; color: #553c9a; }
+.tag--event { background: #bee3f8; color: #2c5282; }
+.no-link    { color: #cbd5e0; font-size: 13px; }

@@ -17,6 +17,17 @@ export enum DsrStatus {
   Rejected    = 'rejected',
 }
 
+// Kafka event log entry — received from GET /api/events on the dsr-service
+export interface KafkaEvent {
+  _id:         string;
+  messageId:   string;   // Kafka eventId
+  topic:       string;   // e.g. 'consent.updated'
+  eventType:   string;   // e.g. 'CONSENT_UPDATED'
+  content:     Record<string, unknown>; // full payload object
+  linkedDsrId: string | null;
+  receivedAt:  string;   // ISO date string from MongoDB
+}
+
 export interface DsrRequest {
   id: string;
   type: DsrType;

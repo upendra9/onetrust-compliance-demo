@@ -8,7 +8,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of, catchError, tap, map, throwError } from 'rxjs';
-import { DsrRequest, DsrStatus, DsrType } from '../models/dsr.model';
+import { DsrRequest, DsrStatus, DsrType, KafkaEvent } from '../models/dsr.model';
 import { ApiModeService } from './api-mode.service';
 import { environment } from '../../../environments/environment';
 
@@ -18,12 +18,15 @@ export class DsrService {
   private http = inject(HttpClient);
   private apiMode = inject(ApiModeService);
 
-  private requestsSubject    = new BehaviorSubject<DsrRequest[]>(this.seedData());
-  private backendDownSubject = new BehaviorSubject<string | null>(null);
+  private requestsSubject     = new BehaviorSubject<DsrRequest[]>(this.seedData());
+  private backendDownSubject  = new BehaviorSubject<string | null>(null);
+  private kafkaEventsSubject  = new BehaviorSubject<KafkaEvent[]>(this.seedKafkaEvents());
 
   requests$:     Observable<DsrRequest[]> = this.requestsSubject.asObservable();
   // Emits a human-readable error message when live backend is unreachable, null when healthy
   backendDown$:  Observable<string | null> = this.backendDownSubject.asObservable();
+  // Kafka event log — mock data in mock mode, real events from backend in live mode
+  kafkaEvents$:  Observable<KafkaEvent[]>  = this.kafkaEventsSubject.asObservable();
 
   // Derived observables
   overdueCount$: Observable<number> = new Observable(observer => {
@@ -121,8 +124,28 @@ export class DsrService {
     }
   }
 
+  // ── loadKafkaEvents ──────────────────────────────────────────────────────────
+  // mock mode: returns pre-seeded mock Kafka events
+  // live mode: fetches real event log from GET /api/events on dsr-service
+  loadKafkaEvents(): Observable<KafkaEvent[]> {
+    if (!this.apiMode.isLive) {
+      return of(this.seedKafkaEvents());
+    }
+    return this.http.get<KafkaEvent[]>(`${environment.dsrServiceUrl}/api/events`).pipe(
+      tap(events => this.kafkaEventsSubject.next(events)),
+      catchError(err => {
+        console.warn('[DsrService] Failed to load Kafka events:', err.message);
+        return of(this.kafkaEventsSubject.getValue());
+      })
+    );
+  }
+
   trackById(_index: number, request: DsrRequest): string {
     return request.id;
+  }
+
+  trackByEventId(_index: number, event: KafkaEvent): string {
+    return event._id ?? event.messageId;
   }
 
   private seedData(): DsrRequest[] {
@@ -134,6 +157,38 @@ export class DsrService {
       { id: 'dsr-002', type: DsrType.Access,       status: DsrStatus.Submitted,  requesterEmail: 'bob@example.com',   requesterName: 'Bob Martinez',   submittedAt: new Date('2026-03-01'), dueDate: due30,    completedAt: null, notes: 'CCPA request',         assignedTo: 'Unassigned' },
       { id: 'dsr-003', type: DsrType.Portability,  status: DsrStatus.Completed,  requesterEmail: 'carol@example.com', requesterName: 'Carol White',    submittedAt: new Date('2026-01-15'), dueDate: due30,    completedAt: new Date('2026-02-10'), notes: '', assignedTo: 'Privacy Team' },
       { id: 'dsr-004', type: DsrType.Rectification,status: DsrStatus.AwaitingVerification, requesterEmail: 'dave@example.com', requesterName: 'Dave Kim', submittedAt: new Date('2026-03-05'), dueDate: due30, completedAt: null, notes: 'Incorrect address on file', assignedTo: 'Data Ops' },
+    ];
+  }
+
+  private seedKafkaEvents(): KafkaEvent[] {
+    return [
+      {
+        _id: 'evt-mock-001',
+        messageId: 'evt-a1b2c3d4-0001',
+        topic: 'consent.updated',
+        eventType: 'CONSENT_UPDATED',
+        content: { consentId: 'c-101', status: 'opted-out', category: 'marketing', requesterEmail: 'alice@example.com' },
+        linkedDsrId: 'dsr-001',
+        receivedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+      },
+      {
+        _id: 'evt-mock-002',
+        messageId: 'evt-b2c3d4e5-0002',
+        topic: 'consent.updated',
+        eventType: 'CONSENT_UPDATED',
+        content: { consentId: 'c-102', status: 'active', category: 'analytics', requesterEmail: 'bob@example.com' },
+        linkedDsrId: null,
+        receivedAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+      },
+      {
+        _id: 'evt-mock-003',
+        messageId: 'evt-c3d4e5f6-0003',
+        topic: 'consent.updated',
+        eventType: 'CONSENT_UPDATED',
+        content: { consentId: 'c-103', status: 'opted-out', category: 'functional', requesterEmail: 'carol@example.com' },
+        linkedDsrId: null,
+        receivedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      },
     ];
   }
 }
