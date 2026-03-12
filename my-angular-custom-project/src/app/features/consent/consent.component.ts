@@ -40,6 +40,9 @@ export class ConsentComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    // In live mode: load consent records from the backend (Redis-cached → MongoDB).
+    this.consentSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+
     // Load current config into form
     this.consentSvc.config$.pipe(takeUntil(this.destroy$)).subscribe(config => {
       this.bannerForm.patchValue(config, { emitEvent: false });

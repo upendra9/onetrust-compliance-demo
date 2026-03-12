@@ -5,6 +5,7 @@ import { Component, Output, EventEmitter, ChangeDetectionStrategy, inject } from
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { NotificationService, Notification } from '../../../core/services/notification.service';
+import { ApiModeService } from '../../../core/services/api-mode.service';
 
 @Component({
   selector: 'app-header',
@@ -19,6 +20,7 @@ export class HeaderComponent {
   @Output() menuToggled = new EventEmitter<void>();
 
   private notificationSvc = inject(NotificationService);
+  readonly apiMode = inject(ApiModeService);
 
   // async pipe subscribes/unsubscribes automatically in template
   notification$ = this.notificationSvc.notifications$;

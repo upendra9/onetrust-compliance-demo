@@ -70,68 +70,54 @@ flowchart TB
 
 ---
 
-## Live vs Mock Data Flow
+## Live vs Mock Data Flow (Implemented)
 
-### What this means
+This app features a **dynamic data-switching architecture**. It can run entirely standalone (Mock mode) or connect to real Node.js/Docker microservices (Live mode) with a single URL parameter.
 
-This app has **two data modes** — mock (what runs now) and live (what would run in production against a real OneTrust API).
-
-| | Mock (current) | Live (production) |
+### How to Toggle Modes
+| Mode | URL Parameter | Description |
 |---|---|---|
-| **Data source** | `public/assets/data/dsr-mock.json` — a static JSON file bundled with the app | Real REST API endpoint e.g. `https://api.onetrust.com/dsr/v1/requests` |
-| **Who serves it** | The Angular dev server / Netlify CDN | OneTrust backend (or any REST API) |
-| **Auth** | Interceptor adds a fake `Authorization: Bearer mock-token` header | Interceptor adds a real JWT from an AuthService |
-| **State (Consent, AI Gov)** | In-memory `BehaviorSubject` — seeded with hardcoded data, resets on refresh | Would call an API to load + persist records |
-| **How to switch** | Change `dsr.service.ts` URL from the asset path to a real endpoint | No other code changes needed — interceptor already handles headers |
+| **Mock (Default)** | `?api=mock` | Fetches static JSON from `assets/data/`. No backend needed. |
+| **Live** | `?api=live` | Calls real backend APIs at `localhost:3002`. |
 
-### The flow — current (mock)
+> **Note:** The mode is persisted in `sessionStorage`. Once you add `?api=live`, the app stays in Live mode even after refreshing or navigating, until you manually switch back.
 
-```mermaid
-flowchart LR
-    DSR["DSR Component<br/>user clicks Load Requests"] --> SVC["dsr.service.ts<br/>HttpClient.get()"]
-    SVC --> INT["auth-interceptor.ts<br/>adds Authorization header<br/>logs request timing"]
-    INT --> MOCK["dsr-mock.json<br/>static file on CDN<br/>returns fake DSR records"]
-    MOCK --> INT2["Interceptor<br/>receives 200 response<br/>logs response time"]
-    INT2 --> SVC2["dsr.service.ts<br/>BehaviorSubject.next(data)"]
-    SVC2 --> DSR2["DSR Component<br/>OnPush CD triggers<br/>table renders in UI"]
+### The Strategy — Smart Services & Fallbacks
 
-    style DSR fill:#1b5e20,color:#fff
-    style SVC fill:#4a148c,color:#fff
-    style INT fill:#bf360c,color:#fff
-    style MOCK fill:#37474f,color:#fff
-    style INT2 fill:#bf360c,color:#fff
-    style SVC2 fill:#4a148c,color:#fff
-    style DSR2 fill:#1b5e20,color:#fff
-```
+The `ApiModeService` acts as a global toggle, while feature services like `DsrService` implement the following logic:
 
-### The flow — live (production-ready)
+1. **Check Mode:** Service checks `ApiModeService.isLive`.
+2. **If Mock:** Directly load the bundled JSON asset.
+3. **If Live:** 
+    - Attempt to call the Express/MongoDB backend.
+    - **Graceful Fallback:** If the backend is unreachable (e.g., Docker not running), the service automatically catches the error and falls back to the Mock JSON data. This ensures a "zero-downtime" developer experience.
+4. **Optimistic Updates:** For writes (submitting DSRs), the UI updates **instantly** in the local state, then attempts to sync with the backend in the background.
+
+### Flow Diagram
 
 ```mermaid
-flowchart LR
-    DSR["DSR Component<br/>user clicks Load Requests"] --> SVC["dsr.service.ts<br/>HttpClient.get()"]
-    SVC --> INT["auth-interceptor.ts<br/>adds real JWT token<br/>from AuthService"]
-    INT --> API["Real REST API<br/>e.g. api.onetrust.com<br/>returns live DSR records"]
-    API --> INT2["Interceptor<br/>handles 401 errors<br/>retries or logs out"]
-    INT2 --> SVC2["dsr.service.ts<br/>BehaviorSubject.next(data)"]
-    SVC2 --> DSR2["DSR Component<br/>OnPush CD triggers<br/>table renders in UI"]
+flowchart TD
+    U["👤 User / Component"] --> S["Service (e.g. DsrService)"]
+    S --> MODE{Is Live?}
+    
+    MODE -->|No| M["Load Mock JSON<br/>(assets/data/dsr-mock.json)"]
+    MODE -->|Yes| L["Call Backend API<br/>(localhost:3002)"]
+    
+    L -->|Success| R["Normalize & Update UI"]
+    L -->|Failure| F["Fallback to Mock JSON"]
+    F --> R
+    M --> R
 
-    style DSR fill:#1b5e20,color:#fff
-    style SVC fill:#4a148c,color:#fff
-    style INT fill:#e65100,color:#fff
-    style API fill:#0d47a1,color:#fff
-    style INT2 fill:#e65100,color:#fff
-    style SVC2 fill:#4a148c,color:#fff
-    style DSR2 fill:#1b5e20,color:#fff
+    style U fill:#455a64,color:#fff
+    style S fill:#4a148c,color:#fff
+    style MODE fill:#e65100,color:#fff
+    style M fill:#37474f,color:#fff
+    style L fill:#0d47a1,color:#fff
+    style F fill:#bf360c,color:#fff
 ```
 
-### Key insight — the interceptor is the only thing that changes
-
-The component and service code stays **identical** between mock and live. Only two things change when going to production:
-
-1. **`dsr.service.ts`** — swap the URL from `assets/data/dsr-mock.json` to the real API endpoint
-2. **`auth-interceptor.ts`** — read a real JWT from an `AuthService` instead of using the hardcoded `mock-token`
-
-Everything else — the component, the template, the BehaviorSubject, the OnPush change detection — works exactly the same way.
+### Key architectural benefit
+The component code remains **completely agnostic** of the data source. It simply subscribes to an Observable. Whether that data came from a static file, a local cache, or a remote microservice (with a fallback) is abstracted away by the service layer.
 
 ---
 

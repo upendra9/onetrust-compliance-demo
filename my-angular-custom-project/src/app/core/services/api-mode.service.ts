@@ -16,8 +16,15 @@ export class ApiModeService {
   readonly isLive: boolean;
 
   constructor() {
+    // If ?api=live is present, persist it to sessionStorage so refreshing
+    // on any route (e.g. /consent without the param) keeps live mode active.
     const param = new URLSearchParams(window.location.search).get('api');
-    this.isLive = param === 'live';
+    if (param === 'live') {
+      sessionStorage.setItem('apiMode', 'live');
+    } else if (param === 'mock') {
+      sessionStorage.removeItem('apiMode');
+    }
+    this.isLive = sessionStorage.getItem('apiMode') === 'live';
 
     console.log(
       `[ApiMode] Running in ${this.isLive ? '🟢 LIVE backend' : '🟡 MOCK data'} mode` +

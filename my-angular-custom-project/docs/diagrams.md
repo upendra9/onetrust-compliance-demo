@@ -193,3 +193,78 @@ sequenceDiagram
     Note over Component: ngOnDestroy — destroy$.next() + complete()
     Component->>Service: takeUntil unsubscribes all streams
 ```
+
+---
+
+## Detailed Diagram 3 — Data Flow Strategy (Live vs. Mock)
+
+This project implements a flexible data-fetching strategy that allows it to run entirely standalone (Mock mode) or connected to real microservices (Live mode).
+
+### Data Flow Diagram
+
+```mermaid
+flowchart TD
+    subgraph START["Mode Selection (ApiModeService)"]
+        U["Browser URL / Session Storage"] --> |"?api=live"| LMODE["🟢 Live Mode"]
+        U --> |Default / "?api=mock"| MMODE["🟡 Mock Mode"]
+    end
+
+    subgraph REQ["Request Execution (DsrService)"]
+        COMP["Component"] --> |"loadFromApi()"| DSR_SVC["DsrService"]
+        DSR_SVC --> |"check apiMode.isLive"| MODE_CHECK{Is Live?}
+    end
+
+    subgraph LIVE_PATH["Live Data Path"]
+        MODE_CHECK --> |"Yes"| BACKEND["Express Backend<br/>(localhost:3002)"]
+        BACKEND --> |"Success"| NORM["Normalize Data<br/>(_id -> id)"]
+        NORM --> SUBJ["BehaviorSubject.next()"]
+        
+        BACKEND --> |"Failure / Unreachable"| FALLBACK["Graceful Fallback"]
+        FALLBACK --> |"GET assets/data/dsr-mock.json"| MOCK_FILE_LIVE["Mock JSON Asset"]
+        MOCK_FILE_LIVE --> SUBJ
+    end
+
+    subgraph MOCK_PATH["Mock Data Path"]
+        MODE_CHECK --> |"No"| MOCK_FILE["Mock JSON Asset<br/>(assets/data/dsr-mock.json)"]
+        MOCK_FILE --> SUBJ
+    end
+
+    SUBJ --> |"Async Stream"| COMP_UI["Component UI Update"]
+
+    subgraph WRITE_FLOW["Write Strategy (Submit/Update)"]
+        SCOMP["Component"] --> |"submit(request)"| S_SVC["DsrService"]
+        S_SVC --> OPTI["Optimistic Update<br/>(Update local state immediately)"]
+        OPTI --> W_CHECK{Is Live?}
+        W_CHECK --> |"Yes"| POST["HTTP POST to Backend"]
+        POST --> |"Success"| SYNC["Sync Server ID back to local state"]
+        POST --> |"Failure"| LOG["Log Warning<br/>(Local state persists)"]
+        W_CHECK --> |"No"| DONE["Done (Local only)"]
+    end
+
+    style LMODE fill:#c8e6c9,stroke:#2e7d32
+    style MMODE fill:#fff9c4,stroke:#fbc02d
+    style BACKEND fill:#bbdefb,stroke:#1976d2
+    style FALLBACK fill:#ffccbc,stroke:#e64a19
+    style OPTI fill:#f3e5f5,stroke:#7b1fa2
+```
+
+### Flow Explanations
+
+#### 1. Mode Determination (`ApiModeService`)
+The application determines its data source at startup.
+- **Mock Mode (Default):** The app runs without needing the Node.js/Docker backend. It fetches static `.json` files from the `assets/` folder.
+- **Live Mode:** Activated by adding `?api=live` to the URL. This setting is persisted in `sessionStorage`, so it remains active across refreshes until manually cleared or set back to `?api=mock`.
+
+#### 2. Graceful Fallback Strategy
+In **Live Mode**, the services attempt to reach the backend microservices. If the backend is down (e.g., service not started, 503 error), the `DsrService` catches the error and automatically falls back to the **Mock JSON** files. This ensures the UI remains functional and interactive even if the infrastructure is partially unavailable.
+
+#### 3. Data Normalization
+The backend uses MongoDB (returning `_id` and `createdAt`), while the frontend models use `id` and `submittedAt`. The `DsrService` performs a normalization step on the live data stream to ensure the UI components receive a consistent interface regardless of the data source.
+
+#### 4. Optimistic Updates
+For write operations (like submitting a new DSR or updating a status):
+1. The service **immediately** updates the local `BehaviorSubject`.
+2. The UI reflects the change instantly (zero latency).
+3. If in **Live Mode**, the HTTP request is sent in the background.
+4. On success, any server-generated fields (like the MongoDB ID) are patched back into the local state.
+5. On failure, the app logs a warning but keeps the local change, allowing the user to continue their workflow.

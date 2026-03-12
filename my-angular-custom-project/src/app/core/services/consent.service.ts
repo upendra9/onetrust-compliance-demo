@@ -9,7 +9,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, map } from 'rxjs';
+import { BehaviorSubject, Observable, of, map, tap, catchError } from 'rxjs';
 import {
   BannerConfig,
   ConsentCategory,
@@ -36,6 +36,49 @@ export class ConsentService {
   activeCount$: Observable<number> = this.records$.pipe(
     map(records => records.filter(r => r.status === ConsentStatus.Active).length)
   );
+
+  // ── loadFromApi ──────────────────────────────────────────────────────────
+  // mock mode: no-op — BehaviorSubject already has seed data
+  // live mode: GET /api/consents from consent-service (Redis-cached).
+  //   Response shape: { source: 'cache'|'db', data: [...] }
+  //   If MongoDB is empty on first run, auto-seeds the 4 default records.
+  loadFromApi(): Observable<ConsentRecord[]> {
+    if (!this.apiMode.isLive) {
+      return of(this.recordsSubject.getValue());
+    }
+
+    return this.http.get<{ source: string; data: any[] }>(`${environment.consentServiceUrl}/api/consents`).pipe(
+      tap(res => {
+        if (res.data.length === 0) {
+          // MongoDB empty on first run — POST seed records so future loads have data.
+          // The backend unique index (domain+category) means this is idempotent.
+          this.seedToBackend();
+          return;
+        }
+        const normalized: ConsentRecord[] = res.data.map(r => ({
+          ...r,
+          id: r._id ?? r.id,
+          lastUpdated: r.updatedAt ? new Date(r.updatedAt) : new Date(),
+        }));
+        this.recordsSubject.next(normalized);
+      }),
+      map(res => res.data as ConsentRecord[]),
+      catchError(err => {
+        console.warn('[ConsentService] Backend unreachable, using mock:', err.message);
+        return of(this.recordsSubject.getValue());
+      })
+    );
+  }
+
+  private seedToBackend(): void {
+    this.seedData().forEach(r => {
+      this.http.post(`${environment.consentServiceUrl}/api/consents`, {
+        domain: r.domain,
+        category: r.category,
+        status: r.status,
+      }).subscribe({ error: () => {} }); // 409 conflict on re-run is expected and safe
+    });
+  }
 
   // ── CRUD ─────────────────────────────────────────────────────────────────
 

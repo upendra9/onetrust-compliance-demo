@@ -7,7 +7,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, catchError, tap } from 'rxjs';
+import { BehaviorSubject, Observable, of, catchError, tap, map } from 'rxjs';
 import { DsrRequest, DsrStatus, DsrType } from '../models/dsr.model';
 import { ApiModeService } from './api-mode.service';
 import { environment } from '../../../environments/environment';
@@ -47,9 +47,19 @@ export class DsrService {
       );
     }
 
-    // Live mode — calls real backend with graceful fallback to mock
-    return this.http.get<DsrRequest[]>(`${environment.dsrServiceUrl}/api/dsrs`).pipe(
-      tap(data => this.requestsSubject.next(data)),
+    // Live mode — calls real backend with graceful fallback to mock.
+    // MongoDB returns _id (ObjectId string); normalize to id for the Angular model.
+    // MongoDB uses createdAt (timestamps: true); normalize to submittedAt.
+    return this.http.get<any[]>(`${environment.dsrServiceUrl}/api/dsrs`).pipe(
+      tap(raw => {
+        const normalized: DsrRequest[] = raw.map(r => ({
+          ...r,
+          id: r._id ?? r.id,
+          submittedAt: r.submittedAt ? new Date(r.submittedAt) : new Date(r.createdAt),
+        }));
+        this.requestsSubject.next(normalized);
+      }),
+      map(raw => raw as DsrRequest[]),
       catchError(err => {
         console.warn('[DsrService] Backend unreachable, falling back to mock:', err.message);
         return this.http.get<DsrRequest[]>('assets/data/dsr-mock.json').pipe(
@@ -94,6 +104,13 @@ export class DsrService {
         : r
     );
     this.requestsSubject.next(updated);
+
+    if (this.apiMode.isLive) {
+      this.http.patch(`${environment.dsrServiceUrl}/api/dsrs/${id}/status`, { status })
+        .subscribe({
+          error: (err) => console.warn('[DsrService] Status PATCH to backend failed (kept local):', err.message),
+        });
+    }
   }
 
   trackById(_index: number, request: DsrRequest): string {
