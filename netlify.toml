@@ -1,0 +1,11 @@
+[build]
+  command = "cd my-angular-custom-project && npm ci && npm run build"
+  publish = "my-angular-custom-project/dist/my-angular-custom-project/browser"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
