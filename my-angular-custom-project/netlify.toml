@@ -1,10 +1,11 @@
 [build]
   base    = "my-angular-custom-project"
-  command = "ng build --configuration=production"
+  command = "npm ci && npm run build"
   publish = "dist/my-angular-custom-project/browser"
 
 [build.environment]
   NODE_VERSION = "20"
+  NPM_FLAGS    = "--legacy-peer-deps"
 
 [[redirects]]
   from   = "/*"
