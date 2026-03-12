@@ -98,6 +98,10 @@ export class ConsentService {
     return this.recordsSubject.getValue();
   }
 
+  // ── upsert ───────────────────────────────────────────────────────────────
+  // Optimistic local update — UI reflects change immediately.
+  // In live mode, also POSTs to consent-service so the record is persisted
+  // to MongoDB and the Redis cache is invalidated.
   upsert(record: ConsentRecord): void {
     const current = this.recordsSubject.getValue();
     const idx = current.findIndex(r => r.id === record.id);
@@ -105,6 +109,26 @@ export class ConsentService {
       ? current.map(r => r.id === record.id ? record : r)
       : [...current, record];
     this.recordsSubject.next(updated);
+
+    if (this.apiMode.isLive && idx < 0) {
+      // New record — POST to backend
+      this.http.post<{ data: any }>(`${environment.consentServiceUrl}/api/consents`, {
+        domain:         record.domain,
+        category:       record.category,
+        status:         record.status,
+        requesterEmail: record.requesterEmail,
+      }).subscribe({
+        next: (res) => {
+          // Replace optimistic entry with server _id
+          const serverRecord = { ...record, id: res.data._id ?? res.data.id };
+          const latest = this.recordsSubject.getValue().map(r =>
+            r.id === record.id ? serverRecord : r
+          );
+          this.recordsSubject.next(latest);
+        },
+        error: (err) => console.warn('[ConsentService] POST to backend failed (kept local):', err.message),
+      });
+    }
   }
 
   // ── updateStatus ─────────────────────────────────────────────────────────
