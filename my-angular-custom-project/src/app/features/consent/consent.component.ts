@@ -8,6 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { ConsentService }      from '../../core/services/consent.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ApiModeService }      from '../../core/services/api-mode.service';
 import { BannerConfig, ConsentCategory, ConsentRecord, ConsentStatus } from '../../core/models/consent.model';
 
 @Component({
@@ -22,7 +23,10 @@ export class ConsentComponent implements OnInit, OnDestroy {
   private fb          = inject(FormBuilder);
   consentSvc          = inject(ConsentService);
   private notifSvc    = inject(NotificationService);
+  private apiMode     = inject(ApiModeService);
   private destroy$    = new Subject<void>();
+
+  readonly isLive = this.apiMode.isLive;
 
   records$     = this.consentSvc.records$;
   backendDown$ = this.consentSvc.backendDown$;

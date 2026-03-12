@@ -106,13 +106,15 @@
   <section class="records-section">
     <div class="records-header">
       <h2>Current Consent Records</h2>
-      <button class="btn btn--primary btn--sm" (click)="showAddForm = !showAddForm">
-        {{ showAddForm ? 'Cancel' : '+ Add Record' }}
-      </button>
+      @if (isLive) {
+        <button class="btn btn--primary btn--sm" (click)="showAddForm = !showAddForm">
+          {{ showAddForm ? 'Cancel' : '+ Add Record' }}
+        </button>
+      }
     </div>
 
-    <!-- Add-record inline form -->
-    @if (showAddForm) {
+    <!-- Add-record inline form — live mode only -->
+    @if (isLive && showAddForm) {
       <form class="add-record-form" [formGroup]="addForm" (ngSubmit)="onAddRecord()">
         <div class="add-record-fields">
 

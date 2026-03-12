@@ -27,7 +27,7 @@ export class ConsentService {
   // BehaviorSubject holds current state and emits to all subscribers
   // Live mode starts empty — data only arrives from the real backend
   // Mock mode pre-seeds so the UI is never blank during demos
-  private recordsSubject = new BehaviorSubject<ConsentRecord[]>([]);
+  private recordsSubject = new BehaviorSubject<ConsentRecord[]>(this.apiMode.isLive ? [] : this.seedData());
   private configSubject  = new BehaviorSubject<BannerConfig>(this.defaultConfig());
   private backendDownSubject = new BehaviorSubject<string | null>(null);
 
@@ -51,7 +51,7 @@ export class ConsentService {
   //   Does NOT fall back to mock data in live mode.
   loadFromApi(): Observable<ConsentRecord[]> {
     if (!this.apiMode.isLive) {
-      return of([]);
+      return of(this.recordsSubject.getValue()); // mock mode — already has seed data
     }
 
     return this.http.get<{ source: string; data: any[] }>(`${environment.consentServiceUrl}/api/consents`).pipe(
