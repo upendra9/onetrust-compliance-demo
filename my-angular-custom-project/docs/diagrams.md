@@ -1,6 +1,10 @@
-# Angular App Diagrams — my-angular-custom-project
+# Detailed Flow Diagrams — my-angular-custom-project
 
-## Diagram 1 — Full Architecture (File Level)
+> Deep-dive file-level and runtime diagrams. For the high-level overview → see [`ARCHITECTURE.md`](../ARCHITECTURE.md)
+
+---
+
+## Detailed Diagram 1 — Full Architecture (File Level)
 
 ```mermaid
 flowchart TB
@@ -116,7 +120,7 @@ flowchart TB
 
 ---
 
-## Diagram 2 — Runtime Application Flow (Sequence)
+## Detailed Diagram 2 — Runtime Application Flow (Sequence)
 
 ```mermaid
 sequenceDiagram
