@@ -7,6 +7,13 @@
   NODE_VERSION = "20"
   NPM_FLAGS    = "--legacy-peer-deps"
 
+# Only deploy the main branch.
+[context.branch-deploy]
+  ignore = "exit 1"
+
+[context.deploy-preview]
+  ignore = "exit 1"
+
 [[redirects]]
   from   = "/*"
   to     = "/index.html"

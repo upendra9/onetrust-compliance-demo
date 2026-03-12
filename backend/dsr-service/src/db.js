@@ -35,10 +35,9 @@ const dsrSchema = new mongoose.Schema(
 // eventId here. If the insert fails with a duplicate key error (code 11000),
 // the event was already processed — skip it.
 //
-// Why this matters for interviews:
-//   Kafka guarantees "at-least-once" delivery — a message CAN be delivered
-//   more than once (e.g. after a consumer restart). Without idempotency checks,
-//   the same DSR could be linked to the same consent event twice.
+// Kafka guarantees "at-least-once" delivery — a message CAN be delivered
+// more than once (e.g. after a consumer restart). Without idempotency checks,
+// the same DSR could be linked to the same consent event twice.
 const processedEventSchema = new mongoose.Schema({
   eventId: { type: String, required: true, unique: true },
   processedAt: { type: Date, default: Date.now },

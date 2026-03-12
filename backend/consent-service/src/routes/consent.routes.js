@@ -11,7 +11,7 @@ const DEFAULT_DOMAIN = 'onetrust.com';
 //   2. Cache miss → query MongoDB → store result in Redis → return
 //
 // The response includes { source: 'cache' | 'db' } so you can see in the
-// browser Network tab whether Redis was hit — useful for demos/interviews.
+// browser Network tab whether Redis was hit.
 router.get('/', async (req, res) => {
   try {
     const domain = req.query.domain || DEFAULT_DOMAIN;

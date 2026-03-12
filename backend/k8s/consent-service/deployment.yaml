@@ -27,9 +27,9 @@ spec:
             - name: CORS_ORIGIN
               value: "http://localhost:4200"
 
-            # Sensitive credentials come from a Secret (not a ConfigMap)
-            # Interview point: never put passwords in ConfigMaps — they are base64
-            # encoded in Secrets, which can be restricted by RBAC.
+            # Sensitive credentials come from a Secret (not a ConfigMap).
+            # Never put passwords in ConfigMaps — they are base64-encoded in
+            # Secrets, which can be restricted by RBAC.
             - name: MONGO_URI
               valueFrom:
                 secretKeyRef:

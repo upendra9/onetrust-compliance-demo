@@ -149,7 +149,7 @@ cd backend && docker compose down -v
 
 ---
 
-## Kubernetes (interview reference)
+## Kubernetes
 
 ```bash
 # Apply all manifests

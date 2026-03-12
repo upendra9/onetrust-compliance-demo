@@ -22,7 +22,7 @@ async function connectProducer() {
 // topic     — Kafka topic name (e.g. 'consent.updated')
 // payload   — the full event object (will be JSON-serialised as the message value)
 //
-// Interview concept: the message KEY is the consentId.
+// The message KEY is the consentId.
 // Using a key ensures all events for the same consent record always land on the
 // same partition → events for one record are processed in order by consumers.
 async function publishEvent(topic, payload) {
