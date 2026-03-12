@@ -25,8 +25,8 @@ const consentSchema = new mongoose.Schema(
   }
 );
 
-// Compound unique index: one entry per domain+category pair
-consentSchema.index({ domain: 1, category: 1 }, { unique: true });
+// Index for efficient lookups by domain (no unique constraint — multiple users per category allowed)
+consentSchema.index({ domain: 1, category: 1 });
 
 const Consent = mongoose.model('Consent', consentSchema);
 

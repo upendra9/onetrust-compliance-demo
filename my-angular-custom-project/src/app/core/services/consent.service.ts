@@ -57,12 +57,6 @@ export class ConsentService {
     return this.http.get<{ source: string; data: any[] }>(`${environment.consentServiceUrl}/api/consents`).pipe(
       tap(res => {
         this.backendDownSubject.next(null); // backend is healthy — clear any previous warning
-        if (res.data.length === 0) {
-          // MongoDB empty on first run — POST seed records so future loads have data.
-          // The backend unique index (domain+category) means this is idempotent.
-          this.seedToBackend();
-          return;
-        }
         const normalized: ConsentRecord[] = res.data.map(r => ({
           ...r,
           id: r._id ?? r.id,
@@ -80,16 +74,6 @@ export class ConsentService {
         return of([]);
       })
     );
-  }
-
-  private seedToBackend(): void {
-    this.seedData().forEach(r => {
-      this.http.post(`${environment.consentServiceUrl}/api/consents`, {
-        domain: r.domain,
-        category: r.category,
-        status: r.status,
-      }).subscribe({ error: () => {} }); // 409 conflict on re-run is expected and safe
-    });
   }
 
   // ── CRUD ─────────────────────────────────────────────────────────────────
