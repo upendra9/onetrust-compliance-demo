@@ -130,7 +130,7 @@ export class DsrService {
     if (!this.apiMode.isLive) {
       return of(this.seedKafkaEvents());
     }
-    return this.http.get<KafkaEvent[]>(`${environment.dsrServiceUrl}/api/events`).pipe(
+    return this.http.get<KafkaEvent[]>(`${environment.dsrServiceUrl}/api/events?limit=10`).pipe(
       tap(events => this.kafkaEventsSubject.next(events)),
       catchError(err => {
         console.warn('[DsrService] Failed to load Kafka events:', err.message);

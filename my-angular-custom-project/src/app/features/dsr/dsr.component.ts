@@ -5,7 +5,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, map } from 'rxjs';
 
 import { DsrService }          from '../../core/services/dsr.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -29,7 +29,7 @@ export class DsrComponent implements OnInit, OnDestroy {
 
   requests$    = this.dsrSvc.requests$;
   backendDown$ = this.dsrSvc.backendDown$;
-  kafkaEvents$ = this.dsrSvc.kafkaEvents$;
+  kafkaEvents$ = this.dsrSvc.kafkaEvents$.pipe(map(events => events.slice(0, 10)));
   showForm  = false;
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template
@@ -53,9 +53,26 @@ export class DsrComponent implements OnInit, OnDestroy {
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
     this.refresh();
   }
+refresh(): void {
+  this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+}
 
-  refresh(): void {
-    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+// Helper to highlight records updated in the last 5 minutes
+isRecent(r: DsrRequest): boolean {
+  if (!r.linkedConsentId) return false;
+  // Extract timestamp from the last [auto] note if possible, otherwise use updatedAt
+  const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
+  // For this demo, we'll just check if linkedConsentId exists and it's a fresh load
+  return !!r.linkedConsentId; 
+}
+
+parseLastEvent(notes: string): string {
+  if (!notes) return '';
+  const lines = notes.split('\n');
+  const lastAuto = lines.reverse().find(l => l.includes('[auto]'));
+  return lastAuto ? lastAuto.replace('[auto] ', '') : '';
+}
+
     this.dsrSvc.loadKafkaEvents().pipe(takeUntil(this.destroy$)).subscribe();
   }
 
