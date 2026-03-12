@@ -8,7 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { ConsentService }      from '../../core/services/consent.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { BannerConfig, ConsentRecord, ConsentStatus } from '../../core/models/consent.model';
+import { BannerConfig, ConsentCategory, ConsentRecord, ConsentStatus } from '../../core/models/consent.model';
 
 @Component({
   selector: 'app-consent',
@@ -28,6 +28,20 @@ export class ConsentComponent implements OnInit, OnDestroy {
   backendDown$ = this.consentSvc.backendDown$;
   // Live preview from BehaviorSubject
   preview: BannerConfig | null = null;
+
+  // Enums exposed to template
+  readonly ConsentCategory = ConsentCategory;
+  readonly ConsentStatus   = ConsentStatus;
+
+  // Add-record inline form
+  showAddForm = false;
+  addForm = this.fb.group({
+    id:             [crypto.randomUUID()],           // auto-generated, editable
+    requesterEmail: ['', [Validators.required, Validators.email]],
+    category:       [ConsentCategory.Analytics, Validators.required],
+    status:         [ConsentStatus.Active,      Validators.required],
+    domain:         ['onetrust.com',            Validators.required],
+  });
 
   // Reactive Form — FormBuilder creates FormGroup with typed controls
   bannerForm = this.fb.group({
@@ -74,6 +88,31 @@ export class ConsentComponent implements OnInit, OnDestroy {
       showCategories: true, position: 'bottom', theme: 'light',
     });
     this.notifSvc.info('Form reset to defaults.');
+  }
+
+  regenerateId(): void {
+    this.addForm.patchValue({ id: crypto.randomUUID() });
+  }
+
+  onAddRecord(): void {
+    if (this.addForm.invalid) {
+      this.addForm.markAllAsTouched();
+      return;
+    }
+    const v = this.addForm.value;
+    const record: ConsentRecord = {
+      id:             v.id!,
+      requesterEmail: v.requesterEmail!,
+      category:       v.category as ConsentCategory,
+      status:         v.status as ConsentStatus,
+      domain:         v.domain!,
+      lastUpdated:    new Date(),
+      expiresAt:      null,
+    };
+    this.consentSvc.upsert(record);
+    this.notifSvc.success(`Record added for ${record.requesterEmail}`);
+    this.showAddForm = false;
+    this.addForm.reset({ id: crypto.randomUUID(), category: ConsentCategory.Analytics, status: ConsentStatus.Active, domain: 'onetrust.com', requesterEmail: '' });
   }
 
   onToggleStatus(record: ConsentRecord): void {
