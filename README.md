@@ -17,6 +17,15 @@ onetrust-company/
 
 ---
 
+## Architecture & Design
+
+For a deep dive into the system design, file-level structure, and runtime sequences, see the following:
+
+- **[Main Architecture Guide](my-angular-custom-project/ARCHITECTURE.md)**: High-level overview of the app layers, feature pages, and the Live vs Mock data strategy.
+- **[Detailed Flow Diagrams](my-angular-custom-project/docs/diagrams.md)**: Comprehensive Mermaid diagrams covering bootstrap, lazy loading, and sequence flows.
+
+---
+
 ## Quick Start
 
 ### Frontend only (mock data — no backend needed)
@@ -94,7 +103,7 @@ Collections: `consents` · `dsrs` · `processedevents`
 
 ---
 
-## Architecture
+## System Overview & Event Flow
 
 ```
 Angular (?api=live)
@@ -110,6 +119,8 @@ Angular (?api=live)
 1. Angular changes a consent status → `PUT /api/consents/:id`
 2. consent-service saves to MongoDB, invalidates Redis cache, publishes `consent.updated` to Kafka
 3. dsr-service consumes the event, checks idempotency, links matching deletion DSRs
+
+> For full architectural details including Live vs Mock data flow, see [ARCHITECTURE.md](my-angular-custom-project/ARCHITECTURE.md).
 
 ---
 
