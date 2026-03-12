@@ -1,0 +1,226 @@
+{
+	"info": {
+		"_postman_id": "onetrust-api-collection",
+		"name": "OneTrust Interview Prep API",
+		"description": "Collection for testing Consent and DSR microservices.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Consent Service (3001)",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3001/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3001",
+							"path": ["health"]
+						}
+					}
+				},
+				{
+					"name": "List All Consents",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3001/api/consents?domain=onetrust.com",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3001",
+							"path": ["api", "consents"],
+							"query": [
+								{
+									"key": "domain",
+									"value": "onetrust.com"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Consent Counts",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3001/api/consents/count?domain=onetrust.com",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3001",
+							"path": ["api", "consents", "count"],
+							"query": [
+								{
+									"key": "domain",
+									"value": "onetrust.com"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Consent Record",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"domain\": \"onetrust.com\",\n    \"category\": \"analytics\",\n    \"status\": \"active\",\n    \"requesterEmail\": \"alice@example.com\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:3001/api/consents",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3001",
+							"path": ["api", "consents"]
+						}
+					}
+				},
+				{
+					"name": "Update Consent Status",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"opted-out\",\n    \"domain\": \"onetrust.com\",\n    \"requesterEmail\": \"alice@example.com\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:3001/api/consents/:id",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3001",
+							"path": ["api", "consents", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "REPLACE_WITH_ID"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "DSR Service (3002)",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3002",
+							"path": ["health"]
+						}
+					}
+				},
+				{
+					"name": "List All DSRs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/dsrs?status=submitted",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3002",
+							"path": ["api", "dsrs"],
+							"query": [
+								{
+									"key": "status",
+									"value": "submitted"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get DSR Counts",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/dsrs/counts",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3002",
+							"path": ["api", "dsrs", "counts"]
+						}
+					}
+				},
+				{
+					"name": "Create DSR Request",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\": \"deletion\",\n    \"requesterEmail\": \"alice@example.com\",\n    \"requesterName\": \"Alice Johnson\",\n    \"notes\": \"Testing auto-linking\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/dsrs",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3002",
+							"path": ["api", "dsrs"]
+						}
+					}
+				},
+				{
+					"name": "Update DSR Status",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"in-progress\",\n    \"assignedTo\": \"Privacy Team\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/dsrs/:id/status",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3002",
+							"path": ["api", "dsrs", ":id", "status"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "REPLACE_WITH_ID"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
