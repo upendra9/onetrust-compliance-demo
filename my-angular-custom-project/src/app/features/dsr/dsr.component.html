@@ -4,7 +4,10 @@
       <h1>Data Subject Requests</h1>
       <p class="subtitle">GDPR · CCPA · LGPD — DSR Workflow</p>
     </div>
-    <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
+    <div class="header-actions">
+      <button class="btn btn--secondary" (click)="refresh()">🔄 Refresh Queue</button>
+      <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
+    </div>
   </div>
 
   <!-- New Request Form (shown/hidden via showForm flag) -->

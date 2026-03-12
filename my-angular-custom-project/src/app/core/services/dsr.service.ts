@@ -56,6 +56,7 @@ export class DsrService {
           ...r,
           id: r._id ?? r.id,
           submittedAt: r.submittedAt ? new Date(r.submittedAt) : new Date(r.createdAt),
+          linkedConsentId: r.linkedConsentId
         }));
         this.requestsSubject.next(normalized);
       }),

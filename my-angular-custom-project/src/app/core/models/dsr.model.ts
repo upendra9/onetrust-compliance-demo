@@ -28,4 +28,5 @@ export interface DsrRequest {
   completedAt: Date | null;
   notes: string;
   assignedTo: string;
+  linkedConsentId?: string;
 }

@@ -49,6 +49,10 @@ export class DsrComponent implements OnInit, OnDestroy {
     });
 
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
+    this.refresh();
+  }
+
+  refresh(): void {
     this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
   }
 
