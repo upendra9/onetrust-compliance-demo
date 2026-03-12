@@ -25,8 +25,14 @@ export class ConsentService {
   private apiMode = inject(ApiModeService);
 
   // BehaviorSubject holds current state and emits to all subscribers
-  private recordsSubject = new BehaviorSubject<ConsentRecord[]>(this.seedData());
+  // Live mode starts empty — data only arrives from the real backend
+  // Mock mode pre-seeds so the UI is never blank during demos
+  private recordsSubject = new BehaviorSubject<ConsentRecord[]>(this.apiMode.isLive ? [] : this.seedData());
   private configSubject  = new BehaviorSubject<BannerConfig>(this.defaultConfig());
+  private backendDownSubject = new BehaviorSubject<string | null>(null);
+
+  // Emits a human-readable error message when live backend is unreachable, null when healthy
+  backendDown$: Observable<string | null> = this.backendDownSubject.asObservable();
 
   // Public read-only observables (callers can subscribe but not push)
   records$: Observable<ConsentRecord[]> = this.recordsSubject.asObservable();
@@ -38,10 +44,11 @@ export class ConsentService {
   );
 
   // ── loadFromApi ──────────────────────────────────────────────────────────
-  // mock mode: no-op — BehaviorSubject already has seed data
+  // mock mode: returns seed data — no backend needed
   // live mode: GET /api/consents from consent-service (Redis-cached).
   //   Response shape: { source: 'cache'|'db', data: [...] }
-  //   If MongoDB is empty on first run, auto-seeds the 4 default records.
+  //   If backend is unreachable, sets backendDown$ so the UI shows a prominent warning.
+  //   Does NOT fall back to mock data in live mode.
   loadFromApi(): Observable<ConsentRecord[]> {
     if (!this.apiMode.isLive) {
       return of(this.recordsSubject.getValue());
@@ -49,6 +56,7 @@ export class ConsentService {
 
     return this.http.get<{ source: string; data: any[] }>(`${environment.consentServiceUrl}/api/consents`).pipe(
       tap(res => {
+        this.backendDownSubject.next(null); // backend is healthy — clear any previous warning
         if (res.data.length === 0) {
           // MongoDB empty on first run — POST seed records so future loads have data.
           // The backend unique index (domain+category) means this is idempotent.
@@ -65,8 +73,11 @@ export class ConsentService {
       }),
       map(res => res.data as ConsentRecord[]),
       catchError(err => {
-        console.warn('[ConsentService] Backend unreachable, using mock:', err.message);
-        return of(this.recordsSubject.getValue());
+        const msg = `Live backend unreachable (${environment.consentServiceUrl}) — ${err.message ?? err.status ?? 'connection refused'}.`;
+        console.warn('[ConsentService]', msg);
+        this.backendDownSubject.next(msg);
+        this.recordsSubject.next([]); // clear — no mock data in live mode
+        return of([]);
       })
     );
   }

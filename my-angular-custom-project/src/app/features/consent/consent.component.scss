@@ -1,3 +1,16 @@
+.backend-warning {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #fffbeb; border: 1px solid #f59e0b; border-left: 4px solid #d97706;
+  border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px;
+  strong { color: #92400e; }
+  span { color: #78350f; flex: 1; }
+  .btn-retry {
+    background: #d97706; color: #fff; border: none; border-radius: 4px;
+    padding: 4px 12px; font-size: 12px; cursor: pointer;
+    &:hover { background: #b45309; }
+  }
+}
+
 .consent-page { padding: 24px; }
 h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
 .subtitle { color: #718096; margin: 0 0 24px; font-size: 14px; }

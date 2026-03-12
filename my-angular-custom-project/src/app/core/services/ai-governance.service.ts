@@ -1,5 +1,9 @@
 // ── AiGovernanceService ───────────────────────────────────────────────────────
 // Demonstrates: BehaviorSubject, RxJS operators (map, filter, switchMap), risk scoring
+//
+// NOTE: This service is intentionally mock-only.
+// There is no ai-governance-service backend in docker-compose.
+// Always runs with seeded data regardless of ?api=live — by design.
 
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, combineLatest, map, filter } from 'rxjs';

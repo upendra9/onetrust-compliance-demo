@@ -20,11 +20,12 @@ import { BannerConfig, ConsentRecord, ConsentStatus } from '../../core/models/co
 })
 export class ConsentComponent implements OnInit, OnDestroy {
   private fb          = inject(FormBuilder);
-  private consentSvc  = inject(ConsentService);
+  consentSvc          = inject(ConsentService);
   private notifSvc    = inject(NotificationService);
   private destroy$    = new Subject<void>();
 
-  records$  = this.consentSvc.records$;
+  records$     = this.consentSvc.records$;
+  backendDown$ = this.consentSvc.backendDown$;
   // Live preview from BehaviorSubject
   preview: BannerConfig | null = null;
 

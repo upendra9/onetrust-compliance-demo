@@ -1,4 +1,13 @@
 <div class="consent-page">
+  <!-- Backend warning banner — only shown in live mode when consent-service is unreachable -->
+  @if (backendDown$ | async; as msg) {
+    <div class="backend-warning">
+      <strong>⚠ Live backend unreachable</strong>
+      <span>{{ msg }}</span>
+      <button class="btn-retry" (click)="consentSvc.loadFromApi().subscribe()">Retry</button>
+    </div>
+  }
+
   <h1>Consent Manager</h1>
   <p class="subtitle">Configure cookie banner · Angular Reactive Forms demo</p>
 
