@@ -53,11 +53,12 @@ async function startConsumer() {
       // This simulates cross-service coordination via events (not direct HTTP calls).
       console.log(`[Kafka] Processing payload: status=${event.payload.status}, email=${event.payload.requesterEmail}`);
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
+        // Find the LATEST pending deletion request for this user
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
           type: 'deletion',
           status: { $in: ['submitted', 'in-progress'] },
-        });
+        }).sort({ createdAt: -1 });
 
         if (linkedDsr) {
           linkedDsr.linkedConsentId = event.payload.consentId;
