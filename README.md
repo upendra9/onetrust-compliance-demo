@@ -111,6 +111,16 @@ Open **[http://localhost:4200?api=live](http://localhost:4200?api=live)** to see
 
 ---
 
+## 🛠️ API Testing (Postman / Insomnia)
+
+A pre-configured Postman collection is included to test the microservices directly.
+
+1.  **Download:** [postman_collection.json](./postman_collection.json)
+2.  **Import:** Open Postman, click **Import**, and drag the file in.
+3.  **Test:** Execute requests against **Consent Service (3001)** and **DSR Service (3002)**.
+
+---
+
 ## 📂 Project Structure
 
 This repository is organized into two primary sub-projects:
