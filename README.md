@@ -70,6 +70,19 @@ flowchart TB
 
 ---
 
+## 💼 Functional Business Overview
+
+What each section of the platform achieves from a business perspective:
+
+| Section | Business Function | Value Add |
+| :--- | :--- | :--- |
+| **🏠 Dashboard** | **Executive Privacy Overview** | Provides a high-level view of AI risk posture, open DSR counts, and consent health in real-time. |
+| **🍪 Consent Manager** | **Preference Compliance** | Allows users to manage their privacy choices (Cookie Banners). Syncs status to the backend to ensure legal compliance across systems. |
+| **📋 DSR Queue** | **Rights Fulfillment (GDPR/CCPA)** | Manages "Data Subject Requests" (e.g., Delete my data). Asynchronously links to consent changes to ensure a user's right to be forgotten is honored. |
+| **🤖 AI Governance** | **Risk & Ethical AI Oversight** | Maintains an inventory of all AI systems in use. Assesses risk levels and enforces technical guardrails to prevent data misuse. |
+
+---
+
 ## 🎥 Interview Demo Walkthrough (Live Flow)
 
 Use these steps to demonstrate the full-stack event-driven capabilities.
