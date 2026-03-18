@@ -149,11 +149,20 @@ export class DsrService {
   }
 
   // ── loadNotifications ────────────────────────────────────────────────────────
-  // live mode only: fetches GET /api/notifications and fires toasts for unseen items.
+  // mock mode: returns a simulated notification once per session when a consent change is detected
+  // live mode: fetches GET /api/notifications and fires toasts for unseen items.
   // First call seeds seenNotificationIds silently (no toasts) to avoid flooding
   // the user with historical alerts on page load.
   loadNotifications(): Observable<ApiNotification[]> {
-    if (!this.apiMode.isLive) return of([]);
+    if (!this.apiMode.isLive) {
+      // In mock mode, check for a pending mock notification flagged by ConsentService
+      const pending = (window as any)._mockPendingNotification;
+      if (pending) {
+        delete (window as any)._mockPendingNotification;
+        return of([pending]);
+      }
+      return of([]);
+    }
 
     return this.http.get<ApiNotification[]>(`${environment.dsrServiceUrl}/api/notifications`).pipe(
       tap(items => {

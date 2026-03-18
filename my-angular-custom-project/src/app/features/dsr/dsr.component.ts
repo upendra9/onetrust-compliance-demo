@@ -57,14 +57,18 @@ export class DsrComponent implements OnInit, OnDestroy {
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
     this.refresh();
 
-    // Live mode: seed notification dedup set silently, then start auto-polling.
+    // ── Auto-Polling (Live & Mock) ───────────────────────────────────────────
+    // We enable these in BOTH modes for the demo so the "Kafka Link" story works
+    // even without the full backend running.
     // All subscriptions are cleaned up by takeUntil(destroy$) in ngOnDestroy.
-    if (this.apiMode.isLive) {
-      this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
-    }
+    
+    // Seed notification dedup set silently on first load
+    this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
+    
+    // Start background intervals
+    this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
   }
 
   refresh(): void {
