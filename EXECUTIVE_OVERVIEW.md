@@ -3,6 +3,96 @@
 
 ---
 
+## TL;DR — 3-Slide Summary
+
+> If you only have 2 minutes, read these three slides. The full 10-slide deck follows below.
+
+---
+
+### Summary Slide 1 — What We Built & Why
+
+```mermaid
+flowchart LR
+    WHY["Why It Exists<BR>────────────────<BR>Companies can't keep up with<BR>privacy law manually.<BR>GDPR · CCPA · EU AI Act<BR>require real-time tracking,<BR>30-day DSR deadlines,<BR>and AI accountability."]
+
+    WHAT["What We Built<BR>────────────────<BR>A unified compliance platform:<BR>📋 Consent — who agreed, to what<BR>📬 DSR — delete / access requests<BR>🤖 AI Governance — risk inventory<BR>🔔 Real-time alerts — automatic"]
+
+    WHO["Built For<BR>────────────────<BR>OneTrust interview demo<BR>aligning to 2026 strategy:<BR>AI-Ready Governance<BR>Automated DSR Workflows<BR>Event-driven OneConnector model"]
+
+    WHY --> WHAT --> WHO
+
+    style WHY fill:#b71c1c,color:#fff
+    style WHAT fill:#1b5e20,color:#fff
+    style WHO fill:#0d47a1,color:#fff
+```
+
+---
+
+### Summary Slide 2 — How the System Works (One Flow)
+
+```mermaid
+flowchart TD
+    A["👤 User opts out of consent"] --> B["consent-service saves + publishes<BR>Kafka: consent.updated"]
+    B --> C["dsr-service consumes event<BR>auto-links to open DSR by email"]
+    C --> D["Angular polls /api/notifications<BR>every 15 seconds"]
+    D --> E["🔔 Toast appears in header<BR>✅ Consent linked to DSR #xyz"]
+
+    A2["👤 User registers AI system"] --> F["ai-governance-service<BR>stores in MongoDB<BR>risk-rated · guardrail-tracked"]
+    F --> G["Dashboard shows<BR>live risk summary + coverage %"]
+
+    style A fill:#455a64,color:#fff
+    style B fill:#e65100,color:#fff
+    style C fill:#0d47a1,color:#fff
+    style D fill:#4a148c,color:#fff
+    style E fill:#1b5e20,color:#fff
+    style A2 fill:#455a64,color:#fff
+    style F fill:#0d47a1,color:#fff
+    style G fill:#1b5e20,color:#fff
+```
+
+**The key insight:** A single user action triggers an automated chain — no manual handoffs, no missed deadlines, no stale dashboards.
+
+---
+
+### Summary Slide 3 — What Makes It Production-Ready
+
+```mermaid
+flowchart LR
+    subgraph Reliability["Reliability"]
+        R1["Idempotent Kafka consumer<BR>ProcessedEvent dedup<BR>no double-processing"]
+        R2["Optimistic UI updates<BR>instant feedback<BR>backend syncs async"]
+        R3["OnPush change detection<BR>ChangeDetectorRef.markForCheck<BR>no missed renders"]
+    end
+
+    subgraph Scale["Scale"]
+        S1["Redis read-through cache<BR>60s TTL · auto-invalidate<BR>sub-ms repeat reads"]
+        S2["switchMap cancels stale requests<BR>polling never overlaps<BR>takeUntil cleans up on nav"]
+        S3["Docker Compose today<BR>Kubernetes manifests ready<BR>3 independently deployable services"]
+    end
+
+    subgraph Demo["Demo Flexibility"]
+        D1["?api=mock — zero backend<BR>pre-seeded data<BR>works fully offline"]
+        D2["?api=live — real MongoDB<BR>real Kafka events<BR>real notifications"]
+        D3["Session-scoped notif dedup<BR>suppress flood on load<BR>only new alerts fire"]
+    end
+
+    style R1 fill:#1b5e20,color:#fff
+    style R2 fill:#1b5e20,color:#fff
+    style R3 fill:#1b5e20,color:#fff
+    style S1 fill:#0d47a1,color:#fff
+    style S2 fill:#0d47a1,color:#fff
+    style S3 fill:#0d47a1,color:#fff
+    style D1 fill:#4a148c,color:#fff
+    style D2 fill:#4a148c,color:#fff
+    style D3 fill:#4a148c,color:#fff
+```
+
+---
+
+*Full 10-slide deep-dive below ↓*
+
+---
+
 ## Slide 1 — The Problem We Solve
 
 > Companies face three compliance obligations simultaneously:

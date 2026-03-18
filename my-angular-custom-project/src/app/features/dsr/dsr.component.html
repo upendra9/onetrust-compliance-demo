@@ -126,12 +126,12 @@
     </div>
   }
 
-  <!-- Kafka Event Feed — shows received Kafka messages from consent.updated topic -->
+  <!-- Kafka Event Feed — shows last 5 received Kafka messages from consent.updated topic -->
   @if (kafkaEvents$ | async; as events) {
     <div class="events-panel">
       <div class="events-header">
         <span class="events-title">📨 Kafka Event Feed</span>
-        <span class="events-subtitle">topic: consent.updated — {{ events.length }} events received</span>
+        <span class="events-subtitle">topic: consent.updated — {{ events.length }} of last 5 events — click any row to expand</span>
       </div>
       @if (events.length === 0) {
         <div class="events-empty">No Kafka events received yet. Events appear here when consent.updated messages are consumed.</div>
@@ -139,21 +139,29 @@
         <table class="data-table events-table">
           <thead>
             <tr>
+              <th></th>
               <th>Message ID</th>
               <th>Topic</th>
               <th>Event Type</th>
-              <th>Content</th>
+              <th>Content Preview</th>
               <th>Linked DSR</th>
               <th>Received At</th>
             </tr>
           </thead>
           <tbody>
             @for (e of events; track trackByEventId($index, e)) {
-              <tr [class.event-linked]="e.linkedDsrId">
+              <!-- Summary row — click to expand/collapse -->
+              <tr class="event-row"
+                  [class.event-linked]="e.linkedDsrId"
+                  [class.event-row--expanded]="expandedEventId === (e._id ?? e.messageId)"
+                  (click)="toggleExpand(e._id ?? e.messageId)">
+                <td class="expand-cell">
+                  <span class="expand-icon">{{ expandedEventId === (e._id ?? e.messageId) ? '▼' : '▶' }}</span>
+                </td>
                 <td class="id-cell">{{ e.messageId }}</td>
                 <td><span class="tag tag--topic">{{ e.topic }}</span></td>
                 <td><span class="tag tag--event">{{ e.eventType }}</span></td>
-                <td class="content-cell" [title]="contentPreview(e.content)">{{ contentPreview(e.content) }}</td>
+                <td class="content-cell">{{ contentPreview(e.content) }}</td>
                 <td>
                   @if (e.linkedDsrId) {
                     <span class="badge badge--linked">🔗 {{ e.linkedDsrId }}</span>
@@ -163,6 +171,20 @@
                 </td>
                 <td>{{ e.receivedAt | date:'short' }}</td>
               </tr>
+              <!-- Expanded detail row — full JSON payload -->
+              @if (expandedEventId === (e._id ?? e.messageId)) {
+                <tr class="event-detail-row">
+                  <td colspan="7">
+                    <div class="event-json">
+                      <div class="event-json__header">
+                        <span class="event-json__label">Full Message Payload</span>
+                        <span class="event-json__hint">click row again to collapse</span>
+                      </div>
+                      <pre class="event-json__content">{{ formatJson(e.content) }}</pre>
+                    </div>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

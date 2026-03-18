@@ -1,7 +1,7 @@
 // ── DsrComponent ──────────────────────────────────────────────────────────────
 // Demonstrates: HttpClient, ActivatedRoute, Router, inject(), OnInit/OnDestroy
 
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -24,6 +24,7 @@ export class DsrComponent implements OnInit, OnDestroy {
   private dsrSvc   = inject(DsrService);
   private notifSvc = inject(NotificationService);
   private apiMode  = inject(ApiModeService);
+  private cdr      = inject(ChangeDetectorRef);
   private route    = inject(ActivatedRoute);   // reads URL query params
   private router   = inject(Router);
   private fb       = inject(FormBuilder);
@@ -31,8 +32,9 @@ export class DsrComponent implements OnInit, OnDestroy {
 
   requests$    = this.dsrSvc.requests$;
   backendDown$ = this.dsrSvc.backendDown$;
-  kafkaEvents$ = this.dsrSvc.kafkaEvents$.pipe(map(events => events.slice(0, 10)));
+  kafkaEvents$ = this.dsrSvc.kafkaEvents$.pipe(map(events => events.slice(0, 5)));
   showForm  = false;
+  expandedEventId: string | null = null;
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template
   DsrType   = DsrType;
@@ -122,11 +124,21 @@ export class DsrComponent implements OnInit, OnDestroy {
     this.notifSvc.success(`Request ${id} updated to ${status}`);
   }
 
+  toggleExpand(id: string): void {
+    this.expandedEventId = this.expandedEventId === id ? null : id;
+    this.cdr.markForCheck();
+  }
+
+  formatJson(content: Record<string, unknown>): string {
+    return JSON.stringify(content, null, 2);
+  }
+
   trackById(_i: number, r: DsrRequest): string { return r.id; }
   trackByEventId(_i: number, e: { _id: string; messageId: string }): string { return e._id ?? e.messageId; }
 
   contentPreview(content: Record<string, unknown>): string {
-    return JSON.stringify(content).slice(0, 120) + (JSON.stringify(content).length > 120 ? '…' : '');
+    const str = JSON.stringify(content);
+    return str.slice(0, 80) + (str.length > 80 ? '…' : '');
   }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
