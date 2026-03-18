@@ -164,19 +164,31 @@ export class DsrService {
         // When we 'receive' a notification in mock mode, we simulate the backend
         // having updated the DSR record. We find the matching DSR and link it.
         const current = this.requestsSubject.getValue();
-        const targetId = pending.entityId || 'dsr-001'; // Default to first mock DSR if ID mismatch
+        
+        // Find the latest record matching the email from the notification
+        const emailToMatch = (pending as any).email;
+        let targetId = pending.entityId;
+
+        if (emailToMatch) {
+          const matched = current.filter(r => r.requesterEmail === emailToMatch).sort((a,b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+          if (matched.length > 0) targetId = matched[0].id;
+        }
+
+        if (!targetId && current.length > 0) targetId = current[0].id; // Fallback to first record
         
         const updated = current.map(r => {
           if (r.id === targetId) {
             return {
               ...r,
               linkedConsentId: 'c-mock-999',
-              notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Linked to consent opt-out event via Kafka.'
+              notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Linked to ' + ((pending as any).category || 'Marketing') + ' consent opt-out event via Kafka.'
             };
           }
           return r;
         });
         
+        // We also update the notification object to ensure the UI flashes the right row
+        pending.entityId = targetId!;
         this.requestsSubject.next(updated);
         return of([pending]);
       }

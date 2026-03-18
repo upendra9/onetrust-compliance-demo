@@ -56,12 +56,11 @@ async function startConsumer() {
       let linkedDsrId = null;
 
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
-        // Find the LATEST open request for this user (any type: deletion, access, opt-out, etc.)
-        // This provides an 'automated signal' that the user is active and verifying their identity
-        // via a consent change.
+        // Find the LATEST record for this user (any status)
+        // We remove the status filter for the demo so it links even if the user
+        // was fast to click 'Complete'.
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
-          status: { $in: ['submitted', 'in-progress', 'awaiting-verification'] },
         }).sort({ createdAt: -1 });
 
         if (linkedDsr) {

@@ -113,7 +113,7 @@
                 @if (isRecent(r)) {
                   <div class="linked-alert">
                     <span class="pulse-badge">⚡ AUTOMATED LINK</span>
-                    <span class="alert-text">Kafka: Consent Opt-Out Link Detected</span>
+                    <span class="alert-text">{{ parseLastEvent(r.notes) || 'Consent Opt-Out Link' }} Detected</span>
                   </div>
                 }
                 <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
