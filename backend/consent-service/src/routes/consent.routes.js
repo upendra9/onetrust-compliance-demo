@@ -140,4 +140,21 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+// ── DELETE /api/consents/:id ──────────────────────────────────────────────────
+// Delete a consent record by ID. Invalidates Redis cache.
+router.delete('/:id', async (req, res) => {
+  try {
+    const record = await Consent.findByIdAndDelete(req.params.id);
+    if (!record) return res.status(404).json({ error: 'Consent record not found' });
+    await redis.invalidate(
+      redis.keys.list(record.domain),
+      redis.keys.count(record.domain)
+    );
+    res.json({ success: true, deleted: req.params.id });
+  } catch (err) {
+    console.error('[consent-service] DELETE /api/consents/:id error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;

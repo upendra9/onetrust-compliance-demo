@@ -33,8 +33,13 @@ export class AiGovernanceComponent implements OnInit, OnDestroy {
   selectedRiskFilter: RiskLevel | 'all' = 'all';
   filteredSystems: AiSystem[] = [];
 
+  backendDown$ = this.aiSvc.backendDown$;
+
   ngOnInit(): void {
-    // switchMap-style filtering — reacts to both systems$ changes and filter changes
+    // Load from API (live mode: real backend; mock mode: seeded data)
+    this.aiSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+
+    // Re-apply filter whenever the system list changes (from API or local mutations)
     this.aiSvc.systems$.pipe(takeUntil(this.destroy$)).subscribe(systems => {
       this.applyFilter(systems);
     });

@@ -1,4 +1,13 @@
 <div class="consent-page">
+  <!-- Backend warning banner — only shown in live mode when consent-service is unreachable -->
+  @if (backendDown$ | async; as msg) {
+    <div class="backend-warning">
+      <strong>⚠ Live backend unreachable</strong>
+      <span>{{ msg }}</span>
+      <button class="btn-retry" (click)="consentSvc.loadFromApi().subscribe()">Retry</button>
+    </div>
+  }
+
   <h1>Consent Manager</h1>
   <p class="subtitle">Configure cookie banner · Angular Reactive Forms demo</p>
 
@@ -95,25 +104,102 @@
 
   <!-- Consent Records Table -->
   <section class="records-section">
-    <h2>Current Consent Records</h2>
+    <div class="records-header">
+      <h2>Current Consent Records</h2>
+      @if (isLive) {
+        <button class="btn btn--primary btn--sm" (click)="showAddForm = !showAddForm">
+          {{ showAddForm ? 'Cancel' : '+ Add Record' }}
+        </button>
+      }
+    </div>
+
+    <!-- Add-record inline form — live mode only -->
+    @if (isLive && showAddForm) {
+      <form class="add-record-form" [formGroup]="addForm" (ngSubmit)="onAddRecord()">
+        <div class="add-record-fields">
+
+          <div class="add-field">
+            <label>ID</label>
+            <div class="id-input-row">
+              <input formControlName="id" placeholder="auto-generated" />
+              <button type="button" class="btn-icon" title="Regenerate ID" (click)="regenerateId()">&#x21bb;</button>
+            </div>
+          </div>
+
+          <div class="add-field">
+            <label>Requester Email *</label>
+            <input formControlName="requesterEmail" placeholder="user@example.com" />
+            @if (addForm.get('requesterEmail')!.invalid && addForm.get('requesterEmail')!.touched) {
+              <span class="error">Valid email required</span>
+            }
+          </div>
+
+          <div class="add-field">
+            <label>Category *</label>
+            <select formControlName="category">
+              <option [value]="ConsentCategory.Analytics">Analytics</option>
+              <option [value]="ConsentCategory.Marketing">Marketing</option>
+              <option [value]="ConsentCategory.Functional">Functional</option>
+              <option [value]="ConsentCategory.SocialMedia">Social Media</option>
+            </select>
+          </div>
+
+          <div class="add-field">
+            <label>Status *</label>
+            <select formControlName="status">
+              <option [value]="ConsentStatus.Active">Active</option>
+              <option [value]="ConsentStatus.Opted_Out">Opted Out</option>
+              <option [value]="ConsentStatus.Pending">Pending</option>
+            </select>
+          </div>
+
+          <div class="add-field">
+            <label>Domain *</label>
+            <input formControlName="domain" placeholder="onetrust.com" />
+          </div>
+
+        </div>
+        <div class="add-record-actions">
+          <button type="submit" class="btn btn--primary btn--sm">Add Record</button>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="showAddForm = false">Cancel</button>
+        </div>
+      </form>
+    }
+
     @if (records$ | async; as records) {
       <table class="data-table">
         <thead>
-          <tr><th>Category</th><th>Status</th><th>Domain</th><th>Last Updated</th><th>Action</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Requester</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Domain</th>
+            <th>Last Updated</th>
+            <th>Action</th>
+          </tr>
         </thead>
         <tbody>
           @for (r of records; track r.id) {
             <tr>
-              <td>{{ r.category }}</td>
-              <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
+              <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
+              <td class="email-cell">{{ r.requesterEmail || 'Anonymous' }}</td>
+              <td><span class="category-tag">{{ r.category | titlecase }}</span></td>
+              <td><span class="status-pill status--{{ r.status }}">{{ r.status | titlecase }}</span></td>
               <td>{{ r.domain }}</td>
               <td>{{ r.lastUpdated | date:'short' }}</td>
-              <td>
-                <button class="btn-link" 
+              <td class="action-cell">
+                <button class="btn-link"
                         (click)="onToggleStatus(r)"
                         [disabled]="r.category === 'functional'">
-                  Toggle Status
+                  Toggle
                 </button>
+                @if (isLive) {
+                  <button class="btn-link btn-link--danger"
+                          (click)="onDelete(r.id)">
+                    Delete
+                  </button>
+                }
               </td>
             </tr>
           }

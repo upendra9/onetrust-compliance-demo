@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 3001;
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:4200',
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   // Must include the headers that Angular's authInterceptor adds to every request
   allowedHeaders: ['Content-Type', 'X-App-Name', 'X-Request-Id'],
 }));

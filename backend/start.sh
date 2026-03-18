@@ -116,3 +116,31 @@ echo -e "  ${YELLOW}To rebuild services:  docker compose up --build -d${NC}"
 echo -e "  ${YELLOW}To view logs:         docker compose logs -f consent-service dsr-service${NC}"
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
+
+# ── Step 5: Start Angular frontend ────────────────────────────────────────────
+ANGULAR_DIR="$SCRIPT_DIR/../my-angular-custom-project"
+
+if [ ! -d "$ANGULAR_DIR" ]; then
+  err "Angular project not found at $ANGULAR_DIR — skipping frontend start"
+else
+  log "Starting Angular frontend..."
+  cd "$ANGULAR_DIR"
+
+  # Install dependencies if node_modules is missing
+  if [ ! -d "node_modules" ]; then
+    warn "node_modules not found — running npm install first..."
+    npm install
+  fi
+
+  echo ""
+  echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+  echo -e "${BOLD}  Starting Angular (press Ctrl+C to stop frontend)${NC}"
+  echo -e "${BOLD}  Backend services will keep running in Docker.${NC}"
+  echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+  echo ""
+  echo -e "  ${CYAN}Mock mode${NC}  →  http://localhost:4200"
+  echo -e "  ${CYAN}Live mode${NC}  →  http://localhost:4200${BOLD}?api=live${NC}"
+  echo ""
+
+  npx ng serve --open
+fi

@@ -1,14 +1,15 @@
 // ── DsrComponent ──────────────────────────────────────────────────────────────
 // Demonstrates: HttpClient, ActivatedRoute, Router, inject(), OnInit/OnDestroy
 
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, map } from 'rxjs';
 
 import { DsrService }          from '../../core/services/dsr.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ApiModeService }      from '../../core/services/api-mode.service';
 import { DsrRequest, DsrStatus, DsrType } from '../../core/models/dsr.model';
 
 @Component({
@@ -22,13 +23,18 @@ import { DsrRequest, DsrStatus, DsrType } from '../../core/models/dsr.model';
 export class DsrComponent implements OnInit, OnDestroy {
   private dsrSvc   = inject(DsrService);
   private notifSvc = inject(NotificationService);
+  private apiMode  = inject(ApiModeService);
+  private cdr      = inject(ChangeDetectorRef);
   private route    = inject(ActivatedRoute);   // reads URL query params
   private router   = inject(Router);
   private fb       = inject(FormBuilder);
   private destroy$ = new Subject<void>();
 
-  requests$ = this.dsrSvc.requests$;
+  requests$    = this.dsrSvc.requests$;
+  backendDown$ = this.dsrSvc.backendDown$;
+  kafkaEvents$ = this.dsrSvc.kafkaEvents$.pipe(map(events => events.slice(0, 5)));
   showForm  = false;
+  expandedEventId: string | null = null;
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template
   DsrType   = DsrType;
@@ -49,7 +55,33 @@ export class DsrComponent implements OnInit, OnDestroy {
     });
 
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
+    this.refresh();
+
+    // Live mode: seed notification dedup set silently, then start auto-polling.
+    // All subscriptions are cleaned up by takeUntil(destroy$) in ngOnDestroy.
+    if (this.apiMode.isLive) {
+      this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    }
+  }
+
+  refresh(): void {
     this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    this.dsrSvc.loadKafkaEvents().pipe(takeUntil(this.destroy$)).subscribe();
+  }
+
+  // Helper to highlight DSR rows linked to a recent consent event
+  isRecent(r: DsrRequest): boolean {
+    return !!r.linkedConsentId;
+  }
+
+  parseLastEvent(notes: string): string {
+    if (!notes) return '';
+    const lines = notes.split('\n');
+    const lastAuto = lines.reverse().find(l => l.includes('[auto]'));
+    return lastAuto ? lastAuto.replace('[auto] ', '') : '';
   }
 
   openForm(): void {
@@ -92,7 +124,22 @@ export class DsrComponent implements OnInit, OnDestroy {
     this.notifSvc.success(`Request ${id} updated to ${status}`);
   }
 
+  toggleExpand(id: string): void {
+    this.expandedEventId = this.expandedEventId === id ? null : id;
+    this.cdr.markForCheck();
+  }
+
+  formatJson(content: Record<string, unknown>): string {
+    return JSON.stringify(content, null, 2);
+  }
+
   trackById(_i: number, r: DsrRequest): string { return r.id; }
+  trackByEventId(_i: number, e: { _id: string; messageId: string }): string { return e._id ?? e.messageId; }
+
+  contentPreview(content: Record<string, unknown>): string {
+    const str = JSON.stringify(content);
+    return str.slice(0, 80) + (str.length > 80 ? '…' : '');
+  }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 }

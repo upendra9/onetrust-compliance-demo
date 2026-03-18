@@ -7,4 +7,5 @@ export const environment = {
   production: false,
   consentServiceUrl: 'http://localhost:3001',
   dsrServiceUrl: 'http://localhost:3002',
+  aiGovernanceServiceUrl: 'http://localhost:3003',
 };

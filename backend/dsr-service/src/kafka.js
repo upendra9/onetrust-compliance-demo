@@ -1,5 +1,5 @@
 const { Kafka } = require('kafkajs');
-const { Dsr, ProcessedEvent } = require('./db');
+const { Dsr, ProcessedEvent, KafkaEventLog } = require('./db');
 
 // ── Kafka Client ──────────────────────────────────────────────────────────────
 const kafka = new Kafka({
@@ -52,22 +52,37 @@ async function startConsumer() {
       // for the same requester. If so, link the consent event to the DSR.
       // This simulates cross-service coordination via events (not direct HTTP calls).
       console.log(`[Kafka] Processing payload: status=${event.payload.status}, email=${event.payload.requesterEmail}`);
+      let linkedDsrId = null;
+
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
+        // Find the LATEST pending deletion request for this user
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
           type: 'deletion',
           status: { $in: ['submitted', 'in-progress'] },
-        });
+        }).sort({ createdAt: -1 });
 
         if (linkedDsr) {
           linkedDsr.linkedConsentId = event.payload.consentId;
           linkedDsr.notes += `\n[auto] Consent opted-out for category "${event.payload.category}" at ${event.timestamp}`;
           await linkedDsr.save();
+          linkedDsrId = linkedDsr._id.toString();
           console.log(`[Kafka] Linked consent event to DSR ${linkedDsr._id} for ${event.payload.requesterEmail}`);
         } else {
           console.log(`[Kafka] No matching deletion DSR found for ${event.payload.requesterEmail}`);
         }
       }
+
+      // ── Step 3: Audit log ───────────────────────────────────────────────────
+      // Persist full event to KafkaEventLog so the Angular UI can display it.
+      await KafkaEventLog.create({
+        messageId:   event.eventId,
+        topic:       'consent.updated',
+        eventType:   event.eventType,
+        content:     event.payload,
+        linkedDsrId,
+        receivedAt:  new Date(event.timestamp || Date.now()),
+      });
     },
   });
 

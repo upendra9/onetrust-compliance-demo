@@ -15,7 +15,11 @@
   <!-- Risk Summary — async pipe subscribes automatically -->
   @if (riskSummary$ | async; as risk) {
     <section class="section">
-      <h2>AI Risk Posture <span class="mode-badge">🟡 MOCK</span></h2>
+      <h2>AI Risk Posture
+        <span class="mode-badge" [class.mode-badge--live]="apiMode.isLive">
+          {{ apiMode.isLive ? '🟢 LIVE' : '🟡 MOCK' }}
+        </span>
+      </h2>
       <div class="risk-bar">
         <div class="risk-bar__segment risk-bar__segment--unacceptable" [style.flex]="risk.unacceptable" title="Unacceptable"></div>
         <div class="risk-bar__segment risk-bar__segment--high"         [style.flex]="risk.high"         title="High"></div>

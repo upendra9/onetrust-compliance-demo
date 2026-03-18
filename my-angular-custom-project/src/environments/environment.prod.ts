@@ -7,4 +7,5 @@ export const environment = {
   production: true,
   consentServiceUrl: '/api/consent',
   dsrServiceUrl: '/api/dsr',
+  aiGovernanceServiceUrl: '/api/ai-governance',
 };

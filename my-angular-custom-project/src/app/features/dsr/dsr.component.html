@@ -1,10 +1,27 @@
 <div class="dsr-page">
+
+  <!-- Live backend warning banner — only shown when api=live and backend is unreachable -->
+  @if (backendDown$ | async; as errMsg) {
+    <div class="backend-warning">
+      <div class="backend-warning__icon">⚠️</div>
+      <div class="backend-warning__body">
+        <strong>Live backend is unreachable — showing mock data</strong>
+        <p>{{ errMsg }}</p>
+        <p>Start the backend with <code>docker compose up -d</code> in the <code>backend/</code> folder, then click Retry.</p>
+      </div>
+      <button class="backend-warning__retry" (click)="refresh()">🔄 Retry</button>
+    </div>
+  }
+
   <div class="page-header">
     <div>
       <h1>Data Subject Requests</h1>
       <p class="subtitle">GDPR · CCPA · LGPD — DSR Workflow</p>
     </div>
-    <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
+    <div class="header-actions">
+      <button class="btn btn--secondary" (click)="refresh()">🔄 Refresh Queue</button>
+      <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
+    </div>
   </div>
 
   <!-- New Request Form (shown/hidden via showForm flag) -->
@@ -59,22 +76,41 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>ID</th><th>Requester</th><th>Type</th>
-            <th>Status</th><th>Due Date</th><th>Assigned</th><th>Actions</th>
+            <th>ID</th>
+            <th>Requester</th>
+            <th>Type</th>
+            <th>Linked?</th>
+            <th>Compliance Activity</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (r of requests; track trackById($index, r)) {
-            <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today">
-              <td class="id-cell">{{ r.id }}</td>
+            <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today"
+                [class.row-highlight]="isRecent(r)">
+              <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
               <td>
                 <div class="requester-name">{{ r.requesterName }}</div>
                 <div class="requester-email">{{ r.requesterEmail }}</div>
               </td>
               <td><span class="tag">{{ r.type }}</span></td>
+              <td>
+                @if (r.linkedConsentId) {
+                  <span class="badge badge--linked">🔗 LINKED</span>
+                } @else {
+                  <span class="dash">---</span>
+                }
+              </td>
+              <td class="activity-cell">
+                @if (isRecent(r)) {
+                  <span class="pulse-badge">⚡ NEW</span>
+                }
+                <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
+              </td>
               <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
               <td>{{ r.dueDate | date:'mediumDate' }}</td>
-              <td>{{ r.assignedTo }}</td>
               <td>
                 @if (r.status === DsrStatus.Submitted || r.status === DsrStatus.InProgress) {
                   <button class="btn-action btn-action--complete"
@@ -87,6 +123,72 @@
           }
         </tbody>
       </table>
+    </div>
+  }
+
+  <!-- Kafka Event Feed — shows last 5 received Kafka messages from consent.updated topic -->
+  @if (kafkaEvents$ | async; as events) {
+    <div class="events-panel">
+      <div class="events-header">
+        <span class="events-title">📨 Kafka Event Feed</span>
+        <span class="events-subtitle">topic: consent.updated — {{ events.length }} of last 5 events — click any row to expand</span>
+      </div>
+      @if (events.length === 0) {
+        <div class="events-empty">No Kafka events received yet. Events appear here when consent.updated messages are consumed.</div>
+      } @else {
+        <table class="data-table events-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Message ID</th>
+              <th>Topic</th>
+              <th>Event Type</th>
+              <th>Content Preview</th>
+              <th>Linked DSR</th>
+              <th>Received At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of events; track trackByEventId($index, e)) {
+              <!-- Summary row — click to expand/collapse -->
+              <tr class="event-row"
+                  [class.event-linked]="e.linkedDsrId"
+                  [class.event-row--expanded]="expandedEventId === (e._id ?? e.messageId)"
+                  (click)="toggleExpand(e._id ?? e.messageId)">
+                <td class="expand-cell">
+                  <span class="expand-icon">{{ expandedEventId === (e._id ?? e.messageId) ? '▼' : '▶' }}</span>
+                </td>
+                <td class="id-cell">{{ e.messageId }}</td>
+                <td><span class="tag tag--topic">{{ e.topic }}</span></td>
+                <td><span class="tag tag--event">{{ e.eventType }}</span></td>
+                <td class="content-cell">{{ contentPreview(e.content) }}</td>
+                <td>
+                  @if (e.linkedDsrId) {
+                    <span class="badge badge--linked">🔗 {{ e.linkedDsrId }}</span>
+                  } @else {
+                    <span class="no-link">—</span>
+                  }
+                </td>
+                <td>{{ e.receivedAt | date:'short' }}</td>
+              </tr>
+              <!-- Expanded detail row — full JSON payload -->
+              @if (expandedEventId === (e._id ?? e.messageId)) {
+                <tr class="event-detail-row">
+                  <td colspan="7">
+                    <div class="event-json">
+                      <div class="event-json__header">
+                        <span class="event-json__label">Full Message Payload</span>
+                        <span class="event-json__hint">click row again to collapse</span>
+                      </div>
+                      <pre class="event-json__content">{{ formatJson(e.content) }}</pre>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
     </div>
   }
 </div>

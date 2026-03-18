@@ -1,2 +1,35 @@
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Angular build output ──────────────────────────────────────────────────────
+dist/
+.angular/
+my-angular-custom-project/dist/
+my-angular-custom-project/.angular/
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── OS & editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# ── Binary / generated files ──────────────────────────────────────────────────
+*.pptx
+*.docx
+*.pdf
+
+# ── Claude internal ──────────────────────────────────────────────────────────
 .claude/
 $HOME/

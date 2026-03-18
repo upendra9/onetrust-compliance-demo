@@ -1,18 +1,30 @@
 // ── AiGovernanceService ───────────────────────────────────────────────────────
-// Demonstrates: BehaviorSubject, RxJS operators (map, filter, switchMap), risk scoring
+// Demonstrates: BehaviorSubject, RxJS operators (map, filter), HttpClient
+//
+// Supports two modes (toggle via URL param ?api=live):
+//   mock mode (default) → runs with seeded in-memory data — no backend needed
+//   live mode           → calls ai-governance-service microservice at localhost:3003
 
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, combineLatest, map, filter } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, of, catchError, tap, map } from 'rxjs';
 import { AiSystem, RiskAssessment, RiskLevel } from '../models/ai-system.model';
+import { ApiModeService } from './api-mode.service';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AiGovernanceService {
-  private systemsSubject = new BehaviorSubject<AiSystem[]>(this.seedSystems());
+  private http    = inject(HttpClient);
+  private apiMode = inject(ApiModeService);
+
+  private systemsSubject     = new BehaviorSubject<AiSystem[]>(this.apiMode.isLive ? [] : this.seedSystems());
   private assessmentsSubject = new BehaviorSubject<RiskAssessment[]>([]);
+  private backendDownSubject = new BehaviorSubject<string | null>(null);
 
-  systems$: Observable<AiSystem[]> = this.systemsSubject.asObservable();
+  systems$:     Observable<AiSystem[]>     = this.systemsSubject.asObservable();
+  backendDown$: Observable<string | null>  = this.backendDownSubject.asObservable();
 
-  // Derived: high-risk systems only (RxJS filter via map)
+  // Derived: high-risk systems only
   highRiskSystems$: Observable<AiSystem[]> = this.systems$.pipe(
     map(systems => systems.filter(s => s.riskLevel === 'high' || s.riskLevel === 'unacceptable'))
   );
@@ -36,10 +48,47 @@ export class AiGovernanceService {
     })
   );
 
-  // ── CRUD ─────────────────────────────────────────────────────────────────
+  // ── loadFromApi ──────────────────────────────────────────────────────────────
+  // mock mode: returns seeded in-memory data
+  // live mode: fetches from ai-governance-service at localhost:3003
+  loadFromApi(): Observable<AiSystem[]> {
+    if (!this.apiMode.isLive) {
+      const seed = this.seedSystems();
+      this.systemsSubject.next(seed);
+      return of(seed);
+    }
+
+    return this.http.get<any[]>(`${environment.aiGovernanceServiceUrl}/api/ai-systems`).pipe(
+      tap(raw => {
+        this.backendDownSubject.next(null);
+        const normalized: AiSystem[] = raw.map(s => ({
+          ...s,
+          id: s._id ?? s.id,
+          registeredAt:   s.registeredAt   ? new Date(s.registeredAt)   : new Date(),
+          lastAssessedAt: s.lastAssessedAt  ? new Date(s.lastAssessedAt) : null,
+        }));
+        this.systemsSubject.next(normalized);
+      }),
+      map(raw => raw as AiSystem[]),
+      catchError(err => {
+        const msg = `AI Governance backend unreachable (${environment.aiGovernanceServiceUrl}) — ${err.message ?? err.status ?? 'connection refused'}.`;
+        console.warn('[AiGovernanceService]', msg);
+        this.backendDownSubject.next(msg);
+        this.systemsSubject.next(this.seedSystems()); // fall back to mock data
+        return of([] as AiSystem[]);
+      })
+    );
+  }
+
+  // ── CRUD ─────────────────────────────────────────────────────────────────────
 
   register(system: AiSystem): void {
     this.systemsSubject.next([...this.systemsSubject.getValue(), system]);
+
+    if (this.apiMode.isLive) {
+      this.http.post(`${environment.aiGovernanceServiceUrl}/api/ai-systems`, system)
+        .subscribe({ error: err => console.warn('[AiGovernanceService] Register failed:', err.message) });
+    }
   }
 
   updateRisk(id: string, riskLevel: RiskLevel): void {
@@ -47,6 +96,11 @@ export class AiGovernanceService {
       s.id === id ? { ...s, riskLevel, lastAssessedAt: new Date() } : s
     );
     this.systemsSubject.next(updated);
+
+    if (this.apiMode.isLive) {
+      this.http.patch(`${environment.aiGovernanceServiceUrl}/api/ai-systems/${id}/risk`, { riskLevel })
+        .subscribe({ error: err => console.warn('[AiGovernanceService] Risk update failed:', err.message) });
+    }
   }
 
   toggleGuardrails(id: string): void {
@@ -54,6 +108,11 @@ export class AiGovernanceService {
       s.id === id ? { ...s, guardrailsEnabled: !s.guardrailsEnabled } : s
     );
     this.systemsSubject.next(updated);
+
+    if (this.apiMode.isLive) {
+      this.http.patch(`${environment.aiGovernanceServiceUrl}/api/ai-systems/${id}/guardrails`, {})
+        .subscribe({ error: err => console.warn('[AiGovernanceService] Guardrail toggle failed:', err.message) });
+    }
   }
 
   addAssessment(assessment: RiskAssessment): void {
@@ -61,13 +120,12 @@ export class AiGovernanceService {
     this.updateRisk(assessment.systemId, assessment.riskLevel);
   }
 
-  // Track-by function for *ngFor performance
   trackBySystemId(_index: number, system: AiSystem): string {
     return system.id;
   }
 
   // ── Seed data ─────────────────────────────────────────────────────────────
-
+  // Used in mock mode and as fallback if live backend is unreachable.
   private seedSystems(): AiSystem[] {
     return [
       {
