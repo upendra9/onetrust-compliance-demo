@@ -4,6 +4,28 @@ An enterprise-grade privacy management platform demonstrating **Angular 19** sta
 
 ---
 
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [docs/01-EXECUTIVE.md](docs/01-EXECUTIVE.md) | Executive overview · TL;DR · OneTrust alignment |
+| [docs/02-FUNCTIONAL.md](docs/02-FUNCTIONAL.md) | User journeys · business requirements · feature flows |
+| [docs/03-TECHNICAL.md](docs/03-TECHNICAL.md) | System architecture · frontend · backend · Kafka · infrastructure |
+| [docs/04-DEMO.md](docs/04-DEMO.md) | Demo slides · live walkthrough · API curl tests |
+
+---
+
+## Quick Start
+
+```bash
+./backend/start.sh                              # start full stack
+open http://localhost:4200                      # mock mode
+open http://localhost:4200?api=live             # live mode
+open http://localhost:8080                      # Kafka UI
+```
+
+---
+
 ## 🏛️ Unified System Architecture (100,000-Foot View)
 
 Three independent microservices — each with its own MongoDB collection — connected by a shared event bus and consumed by a smart Angular frontend that supports both Mock and Live modes.
