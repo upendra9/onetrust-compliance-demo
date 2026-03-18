@@ -1,48 +1,69 @@
 # OneTrust Privacy & AI Governance
 
-> Full-stack compliance platform · Angular 19 · Event-driven microservices · Built for OneTrust's AI-Ready Governance strategy
+A **full-stack compliance demo** built to mirror OneTrust's 2026 AI-Ready Governance strategy — event-driven microservices, real-time DSR automation, and live AI risk tracking. Works fully offline (`?api=mock`) or against a real backend (`?api=live`).
 
 ---
 
-## How It Works
+## What Is This?
+
+Three compliance obligations — one platform. Companies must track consent, respond to data rights requests within 30 days, and govern every AI system they run. This demo automates all three and connects them through a live event pipeline.
+
+---
+
+## What You See — The Four Pages
 
 ```mermaid
-flowchart LR
-    FE["🖥️ Angular Frontend<BR>─────────────────<BR>Dashboard · Consent Manager<BR>DSR Workflow · AI Governance<BR><BR>?api=mock — offline demo<BR>?api=live — real backend"]
+flowchart TD
+    User(["👤 Compliance Officer<BR>/ Data Subject"])
 
-    BE["⚙️ Three Microservices<BR>─────────────────<BR>consent-service :3001<BR>dsr-service :3002<BR>ai-governance-service :3003<BR><BR>Kafka links consent → DSR<BR>Notifications poll every 15s"]
+    User --> C["📋 Consent Manager<BR>─────────────────────<BR>Record every opt-in and opt-out<BR>per user · per domain · per category<BR>Persists to MongoDB in live mode"]
 
-    DATA["🗄️ Data Layer<BR>─────────────────<BR>MongoDB — persistence<BR>Redis — 60s read cache<BR>Kafka — event bus<BR><BR>Docker Compose · K8s ready"]
+    User --> D["📬 DSR Workflow<BR>─────────────────────<BR>Submit deletion · access · portability<BR>Auto-linked to consent changes<BR>30-day deadline enforced"]
 
-    FE -->|"REST"| BE
-    BE -->|"read / write"| DATA
+    User --> A["🤖 AI Governance<BR>─────────────────────<BR>Inventory every AI system<BR>Rate risk: High · Limited · Minimal<BR>Toggle guardrails · track EU AI Act"]
 
-    style FE   fill:#0d47a1,color:#fff
-    style BE   fill:#1b5e20,color:#fff
-    style DATA fill:#4a148c,color:#fff
+    User --> N["🔔 Live Notifications<BR>─────────────────────<BR>Toast alerts fire automatically<BR>New DSR · overdue · consent linked<BR>No refresh · polls every 15 seconds"]
+
+    style User fill:#1a1f36,color:#fff
+    style C    fill:#1565c0,color:#fff
+    style D    fill:#2e7d32,color:#fff
+    style A    fill:#6a1b9a,color:#fff
+    style N    fill:#e65100,color:#fff
 ```
 
 ---
 
-## Features
+## What Happens Automatically — The Event Chain
 
-| Page | What It Does |
-|------|-------------|
-| **Dashboard** | Live KPIs — active consents, AI risk posture, open DSRs, guardrail coverage |
-| **Consent Manager** | Add · toggle · delete consent records — status changes publish Kafka events |
-| **DSR Workflow** | Submit data rights requests — auto-linked to consent changes via Kafka · 30-day deadline tracking |
-| **AI Governance** | AI system inventory — risk classification · guardrail toggle · EU AI Act alignment |
+> Change a consent status → the entire system reacts. No manual steps.
+
+```mermaid
+flowchart LR
+    S1["1<BR>User opts out<BR>Consent Manager"]
+    S2["2<BR>MongoDB saved<BR>Redis cache cleared"]
+    S3["3<BR>Kafka publishes<BR>consent.updated"]
+    S4["4<BR>DSR service consumes<BR>links DSR by email"]
+    S5["5<BR>🔔 Toast fires<BR>within 15 seconds"]
+
+    S1 --> S2 --> S3 --> S4 --> S5
+
+    style S1 fill:#1a1f36,color:#fff
+    style S2 fill:#1565c0,color:#fff
+    style S3 fill:#e65100,color:#fff
+    style S4 fill:#2e7d32,color:#fff
+    style S5 fill:#6a1b9a,color:#fff
+```
 
 ---
 
 ## Quick Start
 
 ```bash
-./backend/start.sh                        # starts Docker + 3 services + Angular
+./backend/start.sh                    # Docker + Kafka + MongoDB + Redis + 3 services
 
-open http://localhost:4200                # mock mode  — no backend needed
-open http://localhost:4200?api=live       # live mode  — full stack
-open http://localhost:8080                # Kafka UI
+open http://localhost:4200            # mock mode — no backend needed
+open http://localhost:4200?api=live   # live mode — full event-driven stack
+open http://localhost:8080            # Kafka UI — watch events in real time
 ```
 
 ---
