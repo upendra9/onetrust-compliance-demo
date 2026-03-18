@@ -56,11 +56,12 @@ async function startConsumer() {
       let linkedDsrId = null;
 
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
-        // Find the LATEST pending deletion request for this user
+        // Find the LATEST open request for this user (any type: deletion, access, opt-out, etc.)
+        // This provides an 'automated signal' that the user is active and verifying their identity
+        // via a consent change.
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
-          type: 'deletion',
-          status: { $in: ['submitted', 'in-progress'] },
+          status: { $in: ['submitted', 'in-progress', 'awaiting-verification'] },
         }).sort({ createdAt: -1 });
 
         if (linkedDsr) {
