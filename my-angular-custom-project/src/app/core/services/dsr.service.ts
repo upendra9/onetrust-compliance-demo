@@ -159,6 +159,25 @@ export class DsrService {
       const pending = (window as any)._mockPendingNotification;
       if (pending) {
         delete (window as any)._mockPendingNotification;
+        
+        // ── Mock "Consumption" Logic ──────────────────────────────────────────
+        // When we 'receive' a notification in mock mode, we simulate the backend
+        // having updated the DSR record. We find the matching DSR and link it.
+        const current = this.requestsSubject.getValue();
+        const targetId = pending.entityId || 'dsr-001'; // Default to first mock DSR if ID mismatch
+        
+        const updated = current.map(r => {
+          if (r.id === targetId) {
+            return {
+              ...r,
+              linkedConsentId: 'c-mock-999',
+              notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Linked to consent opt-out event via Kafka.'
+            };
+          }
+          return r;
+        });
+        
+        this.requestsSubject.next(updated);
         return of([pending]);
       }
       return of([]);

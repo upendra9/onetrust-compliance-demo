@@ -39,6 +39,9 @@ export class DsrComponent implements OnInit, OnDestroy {
   DsrStatus = DsrStatus;   // expose enum to template
   DsrType   = DsrType;
 
+  // Track IDs that were JUST linked to trigger the row-flash animation
+  recentlyLinkedIds = new Set<string>();
+
   newRequestForm = this.fb.group({
     requesterName:  ['', Validators.required],
     requesterEmail: ['', [Validators.required, Validators.email]],
@@ -68,7 +71,24 @@ export class DsrComponent implements OnInit, OnDestroy {
     // Start background intervals
     this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
     this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
-    this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    
+    // Notification polling: triggers the row-flash and toast
+    this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe(items => {
+      items.forEach(item => {
+        if (item.type === 'linked_event') {
+          // Trigger the 3-second CSS flash animation on the DSR row
+          const id = item.entityId || 'dsr-001';
+          this.recentlyLinkedIds.add(id);
+          this.cdr.markForCheck();
+          
+          // Remove after animation finishes + buffer
+          setTimeout(() => {
+            this.recentlyLinkedIds.delete(id);
+            this.cdr.markForCheck();
+          }, 10000);
+        }
+      });
+    });
   }
 
   refresh(): void {
