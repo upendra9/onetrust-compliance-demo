@@ -11,6 +11,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ConsentService } from './consent.service';
 import { ConsentCategory, ConsentRecord, ConsentStatus } from '../models/consent.model';
 
@@ -20,8 +22,13 @@ describe('ConsentService', () => {
   // ── Setup ─────────────────────────────────────────────────────────────────
 
   beforeEach(() => {
-    // TestBed.configureTestingModule wires Angular's DI for the test
-    TestBed.configureTestingModule({});
+    // ConsentService now injects HttpClient for live mode — provide it in tests.
+    // provideHttpClientTesting() intercepts HTTP calls so no real requests fire.
+    // ApiModeService reads sessionStorage which is empty in tests → mock mode,
+    // so all tests run against in-memory seed data as before.
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(ConsentService);   // inject() === Angular DI in tests
   });
 
