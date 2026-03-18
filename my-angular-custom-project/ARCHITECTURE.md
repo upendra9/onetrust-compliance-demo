@@ -19,10 +19,10 @@ flowchart TD
     E -->|"lazy loadComponent"| F4["DSR Workflow\nHttpClient on init\nKafka events panel"]
 
     F1 & F2 --> G1["consent.service\nBehaviorSubject\nGET · POST · PUT · DELETE"]
-    F1 & F3 --> G2["ai-governance.service\nBehaviorSubject\nmock-only — no backend"]
-    F1 & F4 --> G3["dsr.service\nBehaviorSubject\nGET · POST · PATCH · events"]
+    F1 & F3 --> G2["ai-governance.service\nBehaviorSubject\nGET · POST · PATCH\nlive + mock"]
+    F1 & F4 --> G3["dsr.service\nBehaviorSubject\nGET · POST · PATCH · events\nnotification polling"]
 
-    G1 & G3 --> AM["ApiModeService\nsessionStorage toggle\nisLive: boolean"]
+    G1 & G2 & G3 --> AM["ApiModeService\nsessionStorage toggle\nisLive: boolean"]
 
     AM -->|"isLive = false"| MOCK["Mock Mode\nIn-memory BehaviorSubject\npre-seeded data — no HTTP"]
     AM -->|"isLive = true"| LIVE["Live Mode\nHTTP → real microservices\nempty on backend failure\nwarning banner shown"]
@@ -30,12 +30,14 @@ flowchart TD
     LIVE --> H["auth-interceptor.ts\nadds X-App-Name + X-Request-Id\nlogs timing · shows error toast"]
 
     H -->|"GET POST PUT DELETE"| CS["consent-service :3001\nNode.js + Express\nRedis read-through cache"]
-    H -->|"GET POST PATCH"| DS["dsr-service :3002\nNode.js + Express\nKafka consumer"]
+    H -->|"GET POST PATCH"| DS["dsr-service :3002\nNode.js + Express\nKafka consumer\nnotification aggregator"]
     H -->|"GET /api/events"| DS
+    H -->|"GET POST PATCH"| AGS["ai-governance-service :3003\nNode.js + Express\nMongoDB-backed"]
 
     CS --> Redis[("Redis\nread-through cache\n60s TTL")]
     CS --> Mongo[("MongoDB\nconsents collection")]
     DS --> Mongo2[("MongoDB\ndsrRequests\nKafkaEventLog\nProcessedEvent")]
+    AGS --> Mongo3[("MongoDB\naiSystems collection")]
     CS -->|"consent.updated event"| Kafka["Kafka\nconsent.updated topic"]
     Kafka -->|"consumed by"| DS
 
@@ -49,7 +51,7 @@ flowchart TD
     style F3 fill:#1b5e20,color:#fff
     style F4 fill:#1b5e20,color:#fff
     style G1 fill:#2e7d32,color:#fff
-    style G2 fill:#37474f,color:#fff
+    style G2 fill:#2e7d32,color:#fff
     style G3 fill:#2e7d32,color:#fff
     style AM fill:#e65100,color:#fff
     style MOCK fill:#37474f,color:#fff
@@ -57,9 +59,11 @@ flowchart TD
     style H fill:#bf360c,color:#fff
     style CS fill:#1b5e20,color:#fff
     style DS fill:#1b5e20,color:#fff
+    style AGS fill:#1b5e20,color:#fff
     style Redis fill:#4a148c,color:#fff
     style Mongo fill:#0d47a1,color:#fff
     style Mongo2 fill:#0d47a1,color:#fff
+    style Mongo3 fill:#0d47a1,color:#fff
     style Kafka fill:#e65100,color:#fff
 ```
 
@@ -73,13 +77,13 @@ flowchart LR
 
     Shell --> D["Dashboard<br/>Stats from all services<br/>async pipe + OnPush CD"]
     Shell --> C["Consent Manager<br/>Add · Toggle · Delete records<br/>Live mode: persists to MongoDB<br/>Mock mode: in-memory seed data"]
-    Shell --> A["AI Governance<br/>Risk filter + badges<br/>Mock-only — no backend"]
-    Shell --> R["DSR Workflow<br/>Submit · update status<br/>Kafka Event Feed panel<br/>Backend warning banner"]
+    Shell --> A["AI Governance<br/>Risk filter + badges<br/>Live mode: ai-governance-service :3003<br/>Mock mode: in-memory seed data"]
+    Shell --> R["DSR Workflow<br/>Submit · update status<br/>Kafka Event Feed panel<br/>Notification polling (live mode)<br/>Backend warning banner"]
 
     style Shell fill:#4a148c,color:#fff
     style D fill:#1b5e20,color:#fff
     style C fill:#1b5e20,color:#fff
-    style A fill:#37474f,color:#fff
+    style A fill:#1b5e20,color:#fff
     style R fill:#1b5e20,color:#fff
 ```
 
@@ -124,7 +128,8 @@ flowchart TB
         subgraph APPS["Microservices"]
             direction LR
             Consent["Consent Service :3001<br/>Node.js + Express<br/>GET /api/consents<br/>POST /api/consents<br/>PUT /api/consents/:id<br/>DELETE /api/consents/:id<br/>GET /api/consents/count"]
-            DSR["DSR Service :3002<br/>Node.js + Express<br/>GET /api/dsrs<br/>POST /api/dsrs<br/>PATCH /api/dsrs/:id<br/>GET /api/events"]
+            DSR["DSR Service :3002<br/>Node.js + Express<br/>GET /api/dsrs<br/>POST /api/dsrs<br/>PATCH /api/dsrs/:id<br/>GET /api/events<br/>GET /api/notifications"]
+            AIGSVC["AI Governance Service :3003<br/>Node.js + Express<br/>GET /api/ai-systems<br/>GET /api/ai-systems/summary<br/>POST /api/ai-systems<br/>PATCH /api/ai-systems/:id/risk<br/>PATCH /api/ai-systems/:id/guardrails"]
         end
 
         subgraph MSG["Messaging Layer"]
@@ -132,7 +137,7 @@ flowchart TB
         end
 
         subgraph DATA["Data and Cache Layer"]
-            Mongo[("MongoDB<br/>consents<br/>dsrRequests<br/>KafkaEventLog<br/>ProcessedEvent")]
+            Mongo[("MongoDB<br/>consents<br/>dsrRequests<br/>KafkaEventLog<br/>ProcessedEvent<br/>aiSystems")]
             Redis[("Redis<br/>consent:domain:all<br/>consent:domain:count<br/>TTL 60s / 30s")]
         end
     end
@@ -140,6 +145,8 @@ flowchart TB
     User -->|"GET · POST · PUT · DELETE"| Consent
     User -->|"GET · POST · PATCH"| DSR
     User -->|"GET /api/events"| DSR
+    User -->|"GET /api/notifications"| DSR
+    User -->|"GET · POST · PATCH"| AIGSVC
 
     Consent -->|"publishEvent consent.updated"| Kafka
     Kafka -->|"consumeMessages"| DSR
@@ -149,21 +156,24 @@ flowchart TB
     Consent -->|"findByIdAndUpdate"| Mongo
     DSR -->|"find · create · updateOne"| Mongo
     DSR -->|"save KafkaEventLog"| Mongo
+    AIGSVC -->|"find · create · updateOne"| Mongo
 
     style User fill:#455a64,color:#fff
     style Consent fill:#1b5e20,color:#fff
     style DSR fill:#1b5e20,color:#fff
+    style AIGSVC fill:#1b5e20,color:#fff
     style Kafka fill:#e65100,color:#fff
     style Mongo fill:#0d47a1,color:#fff
     style Redis fill:#4a148c,color:#fff
 ```
 
 ### Infrastructure Summary
-- **Orchestration:** Containerized via **Docker Compose** (production-ready for Kubernetes).
+- **Orchestration:** Three microservices containerized via **Docker Compose** (production-ready for Kubernetes).
 - **Messaging (Kafka):** Asynchronous event bus — `consent-service` publishes `consent.updated` when a record status changes; `dsr-service` consumes and updates linked DSR requests automatically.
-- **Persistence (MongoDB):** Four collections — `consents`, `dsrRequests`, `KafkaEventLog` (full audit trail of every Kafka message received), `ProcessedEvent` (idempotency — prevents double-processing).
+- **Persistence (MongoDB):** Five collections — `consents`, `dsrRequests`, `KafkaEventLog` (full audit trail of every Kafka message received), `ProcessedEvent` (idempotency — prevents double-processing), `aiSystems` (AI inventory managed by ai-governance-service).
 - **Caching (Redis):** Read-through cache on the Consent Service. Cache is invalidated on every write (POST / PUT / DELETE). Two key patterns: `consent:{domain}:all` (60s TTL) and `consent:{domain}:count:active` (30s TTL).
-- **Angular Proxy:** `proxy.conf.json` routes `/api/consents` → `:3001` and `/api/dsrs` → `:3002` for local dev. Environment URLs are absolute (`http://localhost:3001`) for direct cross-origin calls with CORS.
+- **Angular Proxy:** `proxy.conf.json` routes `/api/consents` → `:3001`, `/api/dsrs` → `:3002`, and `/api/ai-systems` → `:3003` for local dev. Environment URLs are absolute (`http://localhost:3001/3002/3003`) for direct cross-origin calls with CORS.
+- **Notification Polling (live mode only):** Angular DSR component polls `GET /api/notifications` every 15 seconds. The endpoint aggregates new DSRs, overdue DSRs, and linked Kafka events into a unified list. Toast notifications fire only for IDs not seen in the current session (`Set<string>` dedup), with a suppression guard on the first load to prevent toast floods.
 
 ---
 

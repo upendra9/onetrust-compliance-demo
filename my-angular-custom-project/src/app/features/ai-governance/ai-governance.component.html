@@ -1,9 +1,22 @@
 <div class="ai-page">
   <h1>
     AI Governance
-    <span class="mode-badge">🟡 MOCK</span>
+    <span class="mode-badge" [class.mode-badge--live]="apiMode.isLive">
+      {{ apiMode.isLive ? '🟢 LIVE' : '🟡 MOCK' }}
+    </span>
   </h1>
   <p class="subtitle">Inventory · Risk Assessment · Guardrail Enforcement</p>
+
+  @if (backendDown$ | async; as errMsg) {
+    <div class="backend-warning">
+      <div class="backend-warning__icon">⚠️</div>
+      <div class="backend-warning__body">
+        <strong>AI Governance backend unreachable — showing mock data</strong>
+        <p>{{ errMsg }}</p>
+        <p>Start the backend with <code>docker compose up -d</code> in the <code>backend/</code> folder.</p>
+      </div>
+    </div>
+  }
 
   <!-- Risk Summary Cards (async pipe) -->
   @if (riskSummary$ | async; as risk) {

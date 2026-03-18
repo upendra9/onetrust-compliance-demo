@@ -1,6 +1,6 @@
 # Backend — Event-Driven Microservices
 
-Two Node.js microservices connected by Apache Kafka, with Redis caching and MongoDB persistence.
+Three Node.js microservices: consent-service (:3001) and dsr-service (:3002) connected by Apache Kafka with Redis caching; ai-governance-service (:3003) independently persisted to MongoDB.
 
 ## Quick Start
 
@@ -20,6 +20,7 @@ Two Node.js microservices connected by Apache Kafka, with Redis caching and Mong
 | [http://localhost:4200?api=live](http://localhost:4200?api=live) | Angular app — **live mode** (calls real backend) |
 | [http://localhost:4200/consent?api=live](http://localhost:4200/consent?api=live) | Consent Manager in live mode |
 | [http://localhost:4200/dsr?api=live](http://localhost:4200/dsr?api=live) | DSR Workflow in live mode |
+| [http://localhost:4200/ai-governance?api=live](http://localhost:4200/ai-governance?api=live) | AI Governance in live mode |
 
 ### Kafka UI — watch messages flow in real time
 | URL | Description |
@@ -44,6 +45,18 @@ Two Node.js microservices connected by Apache Kafka, with Redis caching and Mong
 | [http://localhost:3002/api/dsrs](http://localhost:3002/api/dsrs) | GET | List all DSRs |
 | [http://localhost:3002/api/dsrs?status=submitted](http://localhost:3002/api/dsrs?status=submitted) | GET | Filter by status |
 | [http://localhost:3002/api/dsrs/counts](http://localhost:3002/api/dsrs/counts) | GET | Open / overdue / total counts |
+| [http://localhost:3002/api/events](http://localhost:3002/api/events) | GET | Last 10 Kafka events |
+| [http://localhost:3002/api/notifications](http://localhost:3002/api/notifications) | GET | Aggregated alerts (new DSRs · overdue · linked events) |
+
+### ai-governance-service API (port 3003)
+| URL | Method | Description |
+|-----|--------|-------------|
+| [http://localhost:3003/health](http://localhost:3003/health) | GET | Health check |
+| [http://localhost:3003/api/ai-systems](http://localhost:3003/api/ai-systems) | GET | List all AI systems |
+| [http://localhost:3003/api/ai-systems/summary](http://localhost:3003/api/ai-systems/summary) | GET | Risk counts + guardrail coverage % |
+| [http://localhost:3003/api/ai-systems](http://localhost:3003/api/ai-systems) | POST | Register new AI system |
+| http://localhost:3003/api/ai-systems/:id/risk | PATCH | Update risk level + lastAssessedAt |
+| http://localhost:3003/api/ai-systems/:id/guardrails | PATCH | Toggle guardrailsEnabled |
 
 ---
 
@@ -118,16 +131,24 @@ curl http://localhost:3002/api/dsrs
 
 ```
 Angular (?api=live)
-  └─ consent-service :3001     ──Kafka topic──▶    dsr-service :3002
-       │  PUT /api/consents/:id    consent.updated       │  CONSUME event
-       │  1. Save to MongoDB                             │  1. Idempotency check
-       │  2. Invalidate Redis cache                      │  2. Find linked DSR
-       │  3. Publish Kafka event                         │  3. Set linkedConsentId
-       │
-       └─ Redis (read-through cache)
-            GET /api/consents → check cache first
-            source: "cache" = Redis hit
-            source: "db"    = MongoDB hit (cache miss)
+  ├─ consent-service :3001     ──Kafka topic──▶    dsr-service :3002
+  │    │  PUT /api/consents/:id    consent.updated       │  CONSUME event
+  │    │  1. Save to MongoDB                             │  1. Idempotency check
+  │    │  2. Invalidate Redis cache                      │  2. Find linked DSR
+  │    │  3. Publish Kafka event                         │  3. Set linkedConsentId
+  │    │                                                 │
+  │    └─ Redis (read-through cache)                     └─ GET /api/notifications
+  │         GET /api/consents → check cache first             Aggregates new DSRs +
+  │         source: "cache" = Redis hit                       overdue + Kafka events
+  │         source: "db"    = MongoDB hit (cache miss)        Angular polls every 15s
+  │
+  └─ ai-governance-service :3003  (independent — no Kafka)
+       GET  /api/ai-systems          → list all AI systems
+       GET  /api/ai-systems/summary  → risk counts + guardrail %
+       POST /api/ai-systems          → register new system
+       PATCH /api/ai-systems/:id/risk        → update risk level
+       PATCH /api/ai-systems/:id/guardrails  → toggle guardrails
+       Seeded with 4 canonical systems on first startup (idempotent)
 ```
 
 ---

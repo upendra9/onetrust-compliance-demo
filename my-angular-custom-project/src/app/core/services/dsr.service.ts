@@ -7,9 +7,10 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of, catchError, tap, map, throwError } from 'rxjs';
-import { DsrRequest, DsrStatus, DsrType, KafkaEvent } from '../models/dsr.model';
+import { BehaviorSubject, Observable, of, catchError, tap, map, interval, switchMap } from 'rxjs';
+import { DsrRequest, DsrStatus, DsrType, KafkaEvent, ApiNotification } from '../models/dsr.model';
 import { ApiModeService } from './api-mode.service';
+import { NotificationService } from './notification.service';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +18,13 @@ export class DsrService {
   // inject() is the modern Angular DI pattern (alternative to constructor injection)
   private http = inject(HttpClient);
   private apiMode = inject(ApiModeService);
+  private notifSvc = inject(NotificationService);
+
+  // Tracks notification IDs already surfaced this session to avoid repeat toasts.
+  // On the first loadNotifications() call, all returned IDs are added silently
+  // (initialNotificationLoadDone = false) to suppress a flood on page load.
+  private seenNotificationIds = new Set<string>();
+  private initialNotificationLoadDone = false;
 
   // Live mode starts empty — data only arrives from the real backend
   // Mock mode pre-seeds so the UI is never blank during demos
@@ -138,6 +146,53 @@ export class DsrService {
         return of([]);
       })
     );
+  }
+
+  // ── loadNotifications ────────────────────────────────────────────────────────
+  // live mode only: fetches GET /api/notifications and fires toasts for unseen items.
+  // First call seeds seenNotificationIds silently (no toasts) to avoid flooding
+  // the user with historical alerts on page load.
+  loadNotifications(): Observable<ApiNotification[]> {
+    if (!this.apiMode.isLive) return of([]);
+
+    return this.http.get<ApiNotification[]>(`${environment.dsrServiceUrl}/api/notifications`).pipe(
+      tap(items => {
+        for (const item of items) {
+          if (this.seenNotificationIds.has(item.id)) continue;
+          this.seenNotificationIds.add(item.id);
+          if (!this.initialNotificationLoadDone) continue; // suppress on first load
+          if (item.severity === 'warning') {
+            this.notifSvc.warning(item.message);
+          } else if (item.severity === 'success') {
+            this.notifSvc.success(item.message);
+          } else {
+            this.notifSvc.info(item.message);
+          }
+        }
+        this.initialNotificationLoadDone = true;
+      }),
+      catchError(err => {
+        console.warn('[DsrService] Failed to load notifications:', err.message);
+        return of([]);
+      })
+    );
+  }
+
+  // ── Polling factories ────────────────────────────────────────────────────────
+  // Return Observables that emit on a fixed interval using switchMap so stale
+  // in-flight requests are cancelled before issuing the next. Components subscribe
+  // with takeUntil(destroy$) so polling stops on navigation away.
+
+  startDsrPolling(): Observable<DsrRequest[]> {
+    return interval(30_000).pipe(switchMap(() => this.loadFromApi()));
+  }
+
+  startKafkaPolling(): Observable<KafkaEvent[]> {
+    return interval(15_000).pipe(switchMap(() => this.loadKafkaEvents()));
+  }
+
+  startNotificationPolling(): Observable<ApiNotification[]> {
+    return interval(15_000).pipe(switchMap(() => this.loadNotifications()));
   }
 
   trackById(_index: number, request: DsrRequest): string {

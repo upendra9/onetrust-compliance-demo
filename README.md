@@ -1,156 +1,214 @@
 # OneTrust Privacy & AI Governance Dashboard
 
-An enterprise-grade privacy management platform demonstrating **Angular 19** standalone architecture and an **event-driven microservices** backend.
+An enterprise-grade privacy management platform demonstrating **Angular 19** standalone architecture and an **event-driven microservices** backend — built to align with OneTrust's AI-Ready Governance strategy.
 
 ---
 
 ## 🏛️ Unified System Architecture (100,000-Foot View)
 
-This diagram shows how the **Angular Frontend** interacts with the **Microservices Backend** via a "Smart Service" layer that supports both Mock and Live data.
+Three independent microservices — each with its own MongoDB collection — connected by a shared event bus and consumed by a smart Angular frontend that supports both Mock and Live modes.
 
 ```mermaid
 flowchart TB
-    User["User / Browser<br/>(Angular 19 Dashboard)"]
+    User["User / Browser\n(Angular 19 Dashboard)"]
 
     subgraph FRONTEND["Frontend Logic (Standalone)"]
         direction TB
-        UI["UI Components<br/>(Dashboard, Consent, DSR, AI Gov)"]
-        MODE{API Mode Toggle}
-        MOCK_DATA["Local Mock Assets<br/>(JSON Files)"]
+        UI["UI Components\n(Dashboard · Consent · DSR · AI Governance)"]
+        MODE{API Mode Toggle\n?api=live}
+        MOCK_DATA["Local Seed Data\n(In-memory BehaviorSubject)"]
+        NOTIF["NotificationService\n(Toast alerts + live polling)"]
     end
 
-    subgraph BACKEND["Backend Infrastructure (K8s / Docker Compose)"]
+    subgraph BACKEND["Backend Infrastructure (Docker Compose / K8s)"]
         direction TB
 
         subgraph SERVICES["Node.js Microservices"]
-            Consent["Consent Service<br/>(Port 3001)"]
-            DSR["DSR Service<br/>(Port 3002)"]
+            direction LR
+            Consent["Consent Service\n:3001\nGET · POST · PUT · DELETE"]
+            DSR["DSR Service\n:3002\nGET · POST · PATCH\n/api/notifications"]
+            AIGov["AI Governance Service\n:3003\nGET · POST · PATCH"]
         end
 
         subgraph MESSAGING["Event Bus"]
-            Kafka["Apache Kafka<br/>(Topic: consent.updated)"]
+            Kafka["Apache Kafka\nTopic: consent.updated\nProducer: consent-service\nConsumer: dsr-service"]
         end
 
-        subgraph STORAGE["Data & Cache"]
-            Mongo[("MongoDB<br/>(Persistent)")]
-            Redis[("Redis<br/>(Cache)")]
+        subgraph STORAGE["Data & Cache Layer"]
+            Mongo[("MongoDB\nconsents · dsrs\nkafkaEventLogs\nprocessedEvents\naisystems")]
+            Redis[("Redis\nRead-through cache\n60s TTL")]
         end
     end
 
-    %% Frontend Internal Flow
     User --> UI
     UI --> MODE
-    MODE -->|Mock Mode| MOCK_DATA
+    MODE -->|"Mock Mode"| MOCK_DATA
+    MODE -->|"Live Mode"| SERVICES
 
-    %% Frontend to Backend Flow
-    MODE -->|Live Mode / Fallback| SERVICES
-
-    %% Backend Internal Flow
-    Consent <--> |Pub/Sub| Kafka
-    DSR <--> |Pub/Sub| Kafka
+    Consent -->|"publishEvent consent.updated"| Kafka
+    Kafka -->|"consumeMessages"| DSR
 
     Consent --> Redis
     Consent --> Mongo
     DSR --> Mongo
+    AIGov --> Mongo
 
-    %% Styling
+    DSR -->|"notifications feed"| NOTIF
+
     style User fill:#455a64,color:#fff
     style FRONTEND fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
     style BACKEND fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
     style SERVICES fill:#bbdefb,stroke:#1976d2
     style MESSAGING fill:#fff3e0,stroke:#e65100
     style STORAGE fill:#f3e5f5,stroke:#7b1fa2
+    style NOTIF fill:#fff9c4,stroke:#fbc02d
 ```
 
-### High-Level Summary for Interview
-1.  **Smart Frontend:** Built with **Angular 19**, using a service-based architecture that toggles between **Mock JSON** and **Live REST APIs** (`?api=live`).
-2.  **Event-Driven Backend:** Two Node.js microservices decoupled by **Apache Kafka**. When a user updates consent, an event is fired, and the DSR service reacts asynchronously to link requests.
-3.  **High Performance:** Implements **Redis** as a read-through cache for the Consent Service and **MongoDB** for persistent storage.
-4.  **Resilient Design:** Features **Graceful Fallback**—if the backend is down, the frontend seamlessly switches to mock data to maintain a "zero-downtime" user experience.
+### High-Level Summary
+1. **Smart Frontend:** Angular 19 with a service layer that toggles between **Mock JSON** and **Live REST APIs** (`?api=live`) — all four pages (Dashboard, Consent, DSR, AI Governance) support live mode.
+2. **Event-Driven Backend:** Three Node.js microservices. Consent and DSR are decoupled via **Kafka** — consent opt-outs automatically link to deletion DSRs. AI Governance runs independently.
+3. **Real-Time Notifications:** DSR service exposes `/api/notifications`. Angular polls every 15s in live mode and fires toast alerts for new DSRs, overdue requests, and consent-to-DSR links.
+4. **High Performance:** **Redis** read-through cache on Consent Service. **MongoDB** for all persistence.
+5. **Resilient Design:** If live backend is unreachable, services fall back to seed data and show a warning banner — zero-downtime demo experience.
 
 ---
 
 ## 💼 Functional Business Overview
 
-What each section of the platform achieves from a business perspective:
-
-| Section | Business Function | Value Add |
-| :--- | :--- | :--- |
-| **🏠 Dashboard** | **Executive Privacy Overview** | Provides a high-level view of AI risk posture, open DSR counts, and consent health in real-time. |
-| **🍪 Consent Manager** | **Preference Compliance** | Allows users to manage their privacy choices (Cookie Banners). Syncs status to the backend to ensure legal compliance across systems. |
-| **📋 DSR Queue** | **Rights Fulfillment (GDPR/CCPA)** | Manages "Data Subject Requests" (e.g., Delete my data). Asynchronously links to consent changes to ensure a user's right to be forgotten is honored. |
-| **🤖 AI Governance** | **Risk & Ethical AI Oversight** | Maintains an inventory of all AI systems in use. Assesses risk levels and enforces technical guardrails to prevent data misuse. |
+| Section | Business Function | Live API | Value Add |
+| :--- | :--- | :---: | :--- |
+| **🏠 Dashboard** | Executive Privacy Overview | ✅ | Real-time KPIs: Active Consents, AI Risk posture, Open DSRs, Guardrail Coverage — all from live backends. |
+| **🍪 Consent Manager** | Preference Compliance | ✅ | Manage cookie/privacy consent per domain. Status changes trigger Kafka events, driving downstream DSR automation. |
+| **📋 DSR Queue** | Rights Fulfillment (GDPR/CCPA/LGPD) | ✅ | Submit and track data subject requests. Automatically linked to consent opt-outs via Kafka. Live polling + toast notifications. |
+| **🤖 AI Governance** | Risk & Ethical AI Oversight | ✅ | MongoDB-backed AI system inventory. Toggle guardrails, update risk levels, track EU AI Act / NIST AI RMF compliance. Persists across restarts. |
 
 ---
 
-## 🔄 The Lifecycle of a Privacy Event (Storytelling Flow)
-
-Use this diagram to talk through the **End-to-End narrative** of the platform.
+## 🔄 The Lifecycle of a Privacy Event
 
 ```mermaid
 flowchart LR
-    A["1. User Action"] -->|Opt-out| B["2. Consent Update"]
-    B -->|Publish Event| C(("3. Kafka Bus"))
-    C -->|Async Consume| D["4. DSR Linking"]
-    D -->|Audit Log| E["5. Compliance State"]
-    
+    A["1. User Opts Out\n(Consent Manager)"] -->|"PUT /api/consents/:id"| B["2. Consent Service\n:3001\nSave + Cache Invalidate"]
+    B -->|"Publish event"| C(("3. Kafka Bus\nconsent.updated"))
+    C -->|"Async consume"| D["4. DSR Service\n:3002\nIdempotency → Link DSR"]
+    D -->|"Persist audit"| E["5. MongoDB\nlinkedConsentId set\nKafkaEventLog written"]
+    E -->|"Poll /api/notifications"| F["6. Angular Toast\n🟢 Linked notification\nfires within 15s"]
+
     subgraph FRONTEND ["User Experience"]
-    A
-    B
+        A
+        F
     end
-    
-    subgraph BACKEND ["Automation & Logic"]
-    C
-    D
+
+    subgraph BACKEND ["Event Automation"]
+        B
+        C
+        D
     end
-    
-    subgraph STORAGE ["Final State"]
-    E
+
+    subgraph STORAGE ["Compliance State"]
+        E
     end
 
     style A fill:#fff9c4,stroke:#fbc02d
     style C fill:#fff3e0,stroke:#e65100,stroke-width:4px
     style E fill:#f1f8e9,stroke:#558b2f
+    style F fill:#e8f5e9,stroke:#2e7d32
 ```
 
-### How to talk about this flow:
-1.  **The Trigger:** "It starts with a user choice. When someone opts out of tracking in our **Angular Frontend**, we don't just change a checkbox; we trigger a compliance workflow."
-2.  **The Event:** "The update is sent to the **Consent Service**, which persists it and immediately publishes a `consent.updated` event to the **Kafka Bus**."
-3.  **The Reaction:** "The **DSR Service** is listening. It automatically notices the change and links it to any pending deletion requests for that user, ensuring we honor their 'Right to be Forgotten' asynchronously."
-4.  **The Result:** "This creates a verifiable **Audit Log** in our database, moving the system into a compliant state without manual intervention."
+### How to narrate this flow:
+1. **The Trigger:** User opts out in the Consent Manager → Angular fires `PUT /api/consents/:id`.
+2. **The Event:** Consent Service saves to MongoDB, invalidates Redis, publishes `consent.updated` to Kafka.
+3. **The Reaction:** DSR Service consumes the event, checks idempotency, links any pending deletion DSR for that email.
+4. **The Result:** A verifiable audit log in MongoDB + an automatic toast notification in the Angular UI within 15 seconds — no manual refresh.
+
+---
+
+## 🤖 AI Governance Flow
+
+```mermaid
+flowchart LR
+    UI["Angular\nAI Governance Page"] -->|"GET /api/ai-systems"| AGS["AI Governance Service\n:3003"]
+    AGS -->|"First startup: seedIfEmpty()"| Mongo[("MongoDB\naisystems collection")]
+    Mongo -->|"4 systems returned"| AGS
+    AGS -->|"Normalized JSON"| UI
+
+    UI -->|"Toggle Guardrails\nPATCH /api/ai-systems/:id/guardrails"| AGS
+    AGS -->|"guardrailsEnabled flipped"| Mongo
+
+    UI -->|"Update Risk\nPATCH /api/ai-systems/:id/risk"| AGS
+    AGS -->|"riskLevel + lastAssessedAt updated"| Mongo
+
+    DASH["Angular\nDashboard"] -->|"Reads AiGovernanceService\nriskSummary$ · highRisk$\nguardrailCoverage$"| UI
+
+    style UI fill:#1b5e20,color:#fff
+    style AGS fill:#0d47a1,color:#fff
+    style Mongo fill:#4a148c,color:#fff
+    style DASH fill:#455a64,color:#fff
+```
+
+---
+
+## 📡 Notification & Live Polling Flow
+
+```mermaid
+flowchart TD
+    INIT["DsrComponent.ngOnInit()\n(live mode only)"] --> SEED["loadNotifications()\nseeds seenNotificationIds\nno toasts on first load"]
+    SEED --> POLL["Three polling intervals start\ntakeUntil(destroy$)"]
+
+    POLL --> P1["interval(30s)\nstartDsrPolling()\nGET /api/dsrs → table refresh"]
+    POLL --> P2["interval(15s)\nstartKafkaPolling()\nGET /api/events → event feed refresh"]
+    POLL --> P3["interval(15s)\nstartNotificationPolling()\nGET /api/notifications"]
+
+    P3 --> DEDUP{"ID in\nseenNotificationIds?"}
+    DEDUP -->|"Already seen"| SKIP["Skip — no toast"]
+    DEDUP -->|"New ID"| ADD["Add to seenNotificationIds"]
+    ADD --> FIRE["Fire NotificationService\n.info() / .success() / .warning()"]
+    FIRE --> TOAST["Header toast appears\n(OnPush + ChangeDetectorRef.markForCheck)"]
+
+    style INIT fill:#455a64,color:#fff
+    style POLL fill:#0d47a1,color:#fff
+    style P3 fill:#1b5e20,color:#fff
+    style DEDUP fill:#e65100,color:#fff
+    style FIRE fill:#2e7d32,color:#fff
+    style TOAST fill:#fff9c4,stroke:#fbc02d
+```
 
 ---
 
 ## 🎥 Interview Demo Walkthrough (Live Flow)
 
-Use these steps to demonstrate the full-stack event-driven capabilities.
-
-### 1. Prerequisites
+### Prerequisites
 - **Start Backend:** `./backend/start.sh`
-- **Open Dashboard (Live):** [http://localhost:4200?api=live](http://localhost:4200?api=live)
-- **Open Kafka UI:** [Messages on `consent.updated`](http://localhost:8080/ui/clusters/local/topics/consent.updated/messages)
+- **Open App (Live):** [http://localhost:4200?api=live](http://localhost:4200?api=live)
+- **Open Kafka UI:** [http://localhost:8080](http://localhost:8080)
 
-### 2. The Flow (3 Minutes)
-1.  **Step 1: The Consent Action**
-    *   Go to the [Consent Manager](http://localhost:4200/consent?api=live).
-    *   Find the **Analytics** record (Alice Johnson).
-    *   Click **Toggle Status** to change it to `opted-out`.
-2.  **Step 2: The Event (Kafka)**
-    *   Switch to the **Kafka UI** tab.
-    *   Observe the new message with Alice's email published by the `consent-service`.
-3.  **Step 3: The Coordination (DSR)**
-    *   Navigate to the [DSR Queue](http://localhost:4200/dsr?api=live).
-    *   Verify that Alice Johnson's request now shows a **🔗 Linked to Consent** badge.
-    *   **Talking Point:** "The DSR service reacted to the Kafka event asynchronously and updated the UI state to show the link."
+### Demo Flow (5 Minutes)
 
-### 3. The Resilience Check
-*   Stop the Docker containers and refresh the Angular app.
-*   **Talking Point:** "Even with the backend down, the UI remains functional thanks to the **Graceful Fallback** to mock JSON."
+**Act 1 — Consent → Kafka → DSR Linking**
+1. Go to [Consent Manager](http://localhost:4200/consent?api=live)
+2. Change any consent to `opted-out` for an email that has a deletion DSR
+3. Switch to Kafka UI → see `consent.updated` message appear
+4. Go to [DSR Queue](http://localhost:4200/dsr?api=live) → see **🔗 LINKED** badge appear within 15s (no refresh)
+5. A success toast fires automatically: "Consent opted-out — linked to DSR…"
+
+**Act 2 — AI Governance Live Persistence**
+1. Go to [AI Governance](http://localhost:4200/ai-governance?api=live)
+2. Note the **🟢 LIVE** badge — data comes from MongoDB (not mock)
+3. Toggle any guardrail OFF → ON
+4. Watch **Guardrail Coverage** update in real-time (50% → 75%)
+5. Navigate to Dashboard → confirm the stat card reflects the new coverage
+6. Refresh the page → guardrail state persists (MongoDB-backed)
+
+**Act 3 — Resilience Check**
+1. Stop the Docker containers: `cd backend && docker compose down`
+2. Refresh the Angular app
+3. All pages degrade gracefully: warning banners appear, seed data loads
+4. Restart: `./backend/start.sh` → click Retry → live data returns
 
 ---
 
 ## 🚀 Quick Start
-...
+
 ```bash
 # 1. Start all backend infrastructure (Docker + Kafka + Redis + MongoDB)
 ./backend/start.sh
@@ -158,76 +216,217 @@ Use these steps to demonstrate the full-stack event-driven capabilities.
 # 2. Start the Angular Dashboard
 cd my-angular-custom-project && npm install && ng serve
 ```
+
 Open **[http://localhost:4200?api=live](http://localhost:4200?api=live)** to see the full stack in action.
 
 ---
 
-## 🛠️ API Testing (Postman / Insomnia)
+## 📋 Requirements Summary
 
-A pre-configured Postman collection is included to test the microservices directly.
+### Functional Requirements
 
-1.  **Download:** [postman_collection.json](./postman_collection.json)
-2.  **Import:** Open Postman, click **Import**, and drag the file in.
-3.  **Test:** Execute requests against **Consent Service (3001)** and **DSR Service (3002)**.
+| ID | Requirement | Status | Service |
+|:---|:------------|:------:|:--------|
+| FR-01 | Users can view and manage consent records per domain/category | ✅ | consent-service :3001 |
+| FR-02 | Consent status changes publish events to Kafka asynchronously | ✅ | Kafka `consent.updated` |
+| FR-03 | DSR service automatically links opted-out consents to deletion requests | ✅ | dsr-service :3002 |
+| FR-04 | Users can submit, view, and update DSR request status | ✅ | dsr-service :3002 |
+| FR-05 | Real-time toast notifications fire when new DSRs or links are detected | ✅ | /api/notifications |
+| FR-06 | AI systems inventory is persisted and editable (risk, guardrails) | ✅ | ai-governance-service :3003 |
+| FR-07 | Dashboard shows live KPIs from all three services | ✅ | All services |
+| FR-08 | All pages degrade gracefully to seed data when backend is unreachable | ✅ | ApiModeService |
+| FR-09 | Full audit trail of all Kafka events received | ✅ | KafkaEventLog collection |
+| FR-10 | Idempotent event processing — no duplicate DSR linking on Kafka replay | ✅ | ProcessedEvent collection |
+
+### Non-Functional Requirements
+
+| ID | Requirement | Implementation |
+|:---|:------------|:--------------|
+| NFR-01 | Read performance on consent lookups | Redis read-through cache, 60s TTL |
+| NFR-02 | Decoupled service communication | Apache Kafka (no direct HTTP between services) |
+| NFR-03 | Optimistic UI updates | Local BehaviorSubject update before HTTP call returns |
+| NFR-04 | Change detection efficiency | OnPush on all components + async pipe |
+| NFR-05 | Subscription lifecycle management | takeUntil(destroy$) pattern throughout |
+| NFR-06 | Scalable container orchestration | Docker Compose + K8s manifests included |
+| NFR-07 | Session-level notification dedup | In-memory Set<string> — no repeat toasts per session |
 
 ---
 
-## 💻 API Quick Reference (curl)
+## 💻 API Reference & Test Commands
 
-Test the backend services directly from your terminal.
+### Health Checks
 
-| Service | Action | Command | Expected Response (Success) |
-| :--- | :--- | :--- | :--- |
-| **Consent** | Health | `curl http://localhost:3001/health` | `{"status":"ok","service":"consent-service"}` |
-| **Consent** | List | `curl http://localhost:3001/api/consents` | `{"source":"cache","data":[{...}]}` *(Shows Redis Hit)* |
-| **Consent** | Toggle | `curl -X PUT http://localhost:3001/api/consents/ID -d '{"status":"opted-out"}'` | `{"success":true,"data":{...}}` *(Triggers Kafka)* |
-| **DSR** | Health | `curl http://localhost:3002/health` | `{"status":"ok","service":"dsr-service"}` |
-| **DSR** | Queue | `curl http://localhost:3002/api/dsrs` | `[{"_id":"...","type":"deletion", ...}]` |
-| **DSR** | Counts | `curl http://localhost:3002/api/dsrs/counts` | `{"open":5,"overdue":1,"total":12}` |
+```bash
+curl http://localhost:3001/health   # → {"status":"ok","service":"consent-service"}
+curl http://localhost:3002/health   # → {"status":"ok","service":"dsr-service"}
+curl http://localhost:3003/health   # → {"status":"ok","service":"ai-governance-service"}
+```
+
+### Consent Service (:3001)
+
+```bash
+# List all consents (watch "source": "cache" vs "db" — Redis hit indicator)
+curl http://localhost:3001/api/consents
+
+# Filter by domain
+curl "http://localhost:3001/api/consents?domain=onetrust.com"
+
+# Active consent count
+curl http://localhost:3001/api/consents/count
+
+# Create a consent record
+curl -X POST http://localhost:3001/api/consents \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"onetrust.com","category":"analytics","status":"active","requesterEmail":"alice@example.com"}'
+
+# Toggle status to opted-out (triggers Kafka event → dsr-service links DSR)
+curl -X PUT http://localhost:3001/api/consents/<_id> \
+  -H "Content-Type: application/json" \
+  -d '{"status":"opted-out","domain":"onetrust.com","previousStatus":"active"}'
+
+# Delete a consent record
+curl -X DELETE http://localhost:3001/api/consents/<_id>
+```
+
+### DSR Service (:3002)
+
+```bash
+# List all DSRs
+curl http://localhost:3002/api/dsrs
+
+# Filter by status (submitted | in-progress | awaiting-verification | completed | rejected)
+curl "http://localhost:3002/api/dsrs?status=submitted"
+
+# KPI counts: open / overdue / total
+curl http://localhost:3002/api/dsrs/counts
+
+# Submit a new DSR
+curl -X POST http://localhost:3002/api/dsrs \
+  -H "Content-Type: application/json" \
+  -d '{"type":"deletion","requesterEmail":"alice@example.com","requesterName":"Alice Johnson"}'
+
+# Update status (triggers completedAt if status=completed)
+curl -X PATCH http://localhost:3002/api/dsrs/<_id>/status \
+  -H "Content-Type: application/json" \
+  -d '{"status":"completed"}'
+
+# Kafka event audit log (last 10 events)
+curl "http://localhost:3002/api/events?limit=10"
+
+# Notification feed (new DSRs + overdue + linked events in last 24h)
+curl http://localhost:3002/api/notifications
+
+# Notifications since a specific timestamp
+curl "http://localhost:3002/api/notifications?since=2026-03-17T00:00:00Z&limit=5"
+```
+
+### AI Governance Service (:3003)
+
+```bash
+# List all AI systems (auto-seeded with 4 systems on first startup)
+curl http://localhost:3003/api/ai-systems
+
+# Risk summary for dashboard KPIs
+curl http://localhost:3003/api/ai-systems/summary
+
+# Register a new AI system
+curl -X POST http://localhost:3003/api/ai-systems \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Privacy Breach Agent",
+    "vendor": "Anthropic",
+    "type": "agent",
+    "riskLevel": "high",
+    "status": "under-review",
+    "owner": "Privacy Team",
+    "department": "Legal",
+    "frameworks": ["EU AI Act"],
+    "dataAccess": ["Incident Reports"]
+  }'
+
+# Toggle guardrails ON/OFF (persists to MongoDB)
+curl -X PATCH http://localhost:3003/api/ai-systems/<_id>/guardrails
+
+# Update risk level + set lastAssessedAt
+curl -X PATCH http://localhost:3003/api/ai-systems/<_id>/risk \
+  -H "Content-Type: application/json" \
+  -d '{"riskLevel":"limited"}'
+```
+
+### End-to-End Kafka Test (Consent → DSR Link)
+
+```bash
+# Step 1: Create a consent record for alice
+CONSENT=$(curl -s -X POST http://localhost:3001/api/consents \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"onetrust.com","category":"marketing","status":"active","requesterEmail":"alice@example.com"}')
+CONSENT_ID=$(echo $CONSENT | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['_id'])")
+
+# Step 2: Create a deletion DSR for alice
+curl -X POST http://localhost:3002/api/dsrs \
+  -H "Content-Type: application/json" \
+  -d '{"type":"deletion","requesterEmail":"alice@example.com","requesterName":"Alice Johnson"}'
+
+# Step 3: Opt-out alice's consent → triggers Kafka event
+curl -X PUT http://localhost:3001/api/consents/$CONSENT_ID \
+  -H "Content-Type: application/json" \
+  -d '{"status":"opted-out","domain":"onetrust.com","previousStatus":"active"}'
+
+# Step 4: Wait 2s then verify DSR was linked
+sleep 2 && curl -s http://localhost:3002/api/dsrs | python3 -c \
+  "import sys,json; [print(f\"DSR: {d['requesterEmail']} | linked: {d.get('linkedConsentId','none')}\") for d in json.load(sys.stdin)]"
+
+# Step 5: Check the Kafka audit log
+curl "http://localhost:3002/api/events?limit=5"
+```
+
+### Redis Cache Test
+
+```bash
+# First call — MongoDB hit (source: "db")
+curl http://localhost:3001/api/consents | python3 -m json.tool | grep source
+
+# Second call — Redis cache hit (source: "cache")
+curl http://localhost:3001/api/consents | python3 -m json.tool | grep source
+
+# Inspect Redis keys directly
+docker compose -f backend/docker-compose.yml exec redis redis-cli KEYS "*"
+docker compose -f backend/docker-compose.yml exec redis redis-cli TTL "consent:onetrust.com:all"
+```
 
 ---
 
 ## 📂 Project Structure
 
-This repository is organized into two primary sub-projects:
-
-| Component | Description | Guide |
-|-----------|-------------|-------|
-| **`my-angular-custom-project/`** | **Frontend:** Angular 19 Dashboard with AI Governance & Consent tools. | [Frontend Guide](./my-angular-custom-project/README.md) |
-| **`backend/`** | **Backend:** Event-driven Node.js microservices (Kafka, Redis, MongoDB). | [Backend Guide](./backend/README.md) |
-| **`archive/`** | **Legacy:** Planning documents, slide generators, and interview prep assets. | [View Archive](./archive/) |
-
----
-
-## 🏛️ Core Architecture
-
-The platform uses a **Smart Service Layer** that allows the frontend to operate in two distinct modes without changing component code:
-
-1.  **Mock Mode (Default):** Runs standalone using bundled JSON assets.
-2.  **Live Mode (`?api=live`):** Connects to real microservices with automated fallback to mock data if the backend is unreachable.
-
-### Master Navigation & Documentation
-
-- **[Master Architecture Guide](./my-angular-custom-project/ARCHITECTURE.md)**: High-level overview of layers and features.
-- **[Detailed Technical Diagrams](./my-angular-custom-project/docs/diagrams.md)**: File-level bootstrap, runtime sequences, and data flow strategies.
-- **[API Reference](./backend/README.md#browser-urls-open-these-to-watch-data-flow-live)**: Local endpoints for Kafka UI, Consent Service, and DSR Service.
+| Component | Description | Port |
+|-----------|-------------|:----:|
+| `my-angular-custom-project/` | Angular 19 Dashboard — 4 feature pages, OnPush CD, mock/live modes | 4200 |
+| `backend/consent-service/` | Consent CRUD + Kafka producer + Redis cache | 3001 |
+| `backend/dsr-service/` | DSR queue + Kafka consumer + notifications API | 3002 |
+| `backend/ai-governance-service/` | AI system inventory + risk/guardrail management | 3003 |
+| `backend/k8s/` | Kubernetes manifests (namespace, deployments, services) | — |
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Frontend:** Angular 19, RxJS (State Management), SCSS, Mermaid (Diagrams-as-Code).
-- **Messaging:** Apache Kafka (Event Bus for service-to-service communication).
-- **Cache:** Redis (Read-through cache for high-performance consent lookups).
-- **Database:** MongoDB (Persistent storage for Privacy & AI metadata).
-- **Orchestration:** Docker Compose & Kubernetes (deployment manifests included).
+- **Frontend:** Angular 19, RxJS (BehaviorSubject state), SCSS, OnPush change detection
+- **Messaging:** Apache Kafka (async event bus — consent-service → dsr-service)
+- **Cache:** Redis (read-through cache, 60s TTL on consent queries)
+- **Database:** MongoDB 7.0 (persistent storage for all three services)
+- **Orchestration:** Docker Compose (dev) + Kubernetes manifests (prod)
 
 ---
 
 ## 💡 Key Design Patterns
-- **Optimistic UI Updates:** Changes reflect instantly, syncing with the backend in the background.
-- **Graceful Fallback:** "Zero-downtime" DX—if the backend fails, the app automatically switches to mock data.
-- **Event-Driven Idempotency:** The DSR service handles Kafka events safely, preventing duplicate processing.
+
+- **Smart Service Layer:** All 4 Angular services implement mock/live duality — components are completely agnostic of data source.
+- **Optimistic UI Updates:** Mutations update the local BehaviorSubject immediately; HTTP persists in background.
+- **Event-Driven Idempotency:** ProcessedEvent collection prevents duplicate DSR linking on Kafka redelivery.
+- **Session-Scoped Notification Dedup:** `Set<string>` of seen notification IDs prevents toast floods.
+- **OnPush + ChangeDetectorRef:** Correct pattern for notifications in push-only change detection mode.
+- **Graceful Degradation:** Unreachable backend → seed data loads, warning banner shown, Retry available.
 
 ---
+
 © 2026 OneTrust Preparation Project

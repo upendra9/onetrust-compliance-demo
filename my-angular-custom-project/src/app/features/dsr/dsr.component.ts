@@ -9,6 +9,7 @@ import { Subject, takeUntil, map } from 'rxjs';
 
 import { DsrService }          from '../../core/services/dsr.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ApiModeService }      from '../../core/services/api-mode.service';
 import { DsrRequest, DsrStatus, DsrType } from '../../core/models/dsr.model';
 
 @Component({
@@ -22,6 +23,7 @@ import { DsrRequest, DsrStatus, DsrType } from '../../core/models/dsr.model';
 export class DsrComponent implements OnInit, OnDestroy {
   private dsrSvc   = inject(DsrService);
   private notifSvc = inject(NotificationService);
+  private apiMode  = inject(ApiModeService);
   private route    = inject(ActivatedRoute);   // reads URL query params
   private router   = inject(Router);
   private fb       = inject(FormBuilder);
@@ -52,6 +54,15 @@ export class DsrComponent implements OnInit, OnDestroy {
 
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
     this.refresh();
+
+    // Live mode: seed notification dedup set silently, then start auto-polling.
+    // All subscriptions are cleaned up by takeUntil(destroy$) in ngOnDestroy.
+    if (this.apiMode.isLive) {
+      this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
+      this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    }
   }
 
   refresh(): void {

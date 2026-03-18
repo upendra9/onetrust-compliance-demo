@@ -28,6 +28,18 @@ export interface KafkaEvent {
   receivedAt:  string;   // ISO date string from MongoDB
 }
 
+// Notification item — received from GET /api/notifications on the dsr-service.
+// id is a stable dedup key (e.g. "new_dsr:<_id>") used by DsrService to avoid
+// firing the same toast more than once per browser session.
+export interface ApiNotification {
+  id:        string;
+  type:      'new_dsr' | 'overdue_dsr' | 'linked_event';
+  severity:  'info' | 'warning' | 'success';
+  message:   string;
+  entityId:  string;
+  createdAt: string; // ISO date string
+}
+
 export interface DsrRequest {
   id: string;
   type: DsrType;

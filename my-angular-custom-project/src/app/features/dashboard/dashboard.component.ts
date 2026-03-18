@@ -13,6 +13,7 @@ import { ConsentService }      from '../../core/services/consent.service';
 import { AiGovernanceService } from '../../core/services/ai-governance.service';
 import { DsrService }          from '../../core/services/dsr.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ApiModeService }      from '../../core/services/api-mode.service';
 import { RiskBadgeComponent }  from '../../shared/components/risk-badge/risk-badge.component';
 import { AiSystem }            from '../../core/models/ai-system.model';
 
@@ -31,6 +32,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private aiSvc         = inject(AiGovernanceService);
   private dsrSvc        = inject(DsrService);
   private notifSvc      = inject(NotificationService);
+  readonly apiMode      = inject(ApiModeService);
 
   // takeUntil pattern — unsubscribes all streams on component destroy
   private destroy$ = new Subject<void>();
@@ -45,6 +47,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   stats: StatCard[] = [];
 
   ngOnInit(): void {
+    // Load AI systems from live backend or seed mock data
+    this.aiSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+
     // combineLatest — emits when ANY source emits, gives latest from all
     combineLatest([
       this.consentSvc.activeCount$,

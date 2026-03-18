@@ -77,6 +77,18 @@ services:
       - mongodb
     restart: on-failure
 
+  ai-governance-service:
+    build: ./ai-governance-service
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      MONGO_URI: mongodb://admin:secret@mongodb:27017/onetrust?authSource=admin
+      CORS_ORIGIN: http://localhost:4200
+    depends_on:
+      - mongodb
+    restart: on-failure
+
   # ── Kafka UI (monitoring) ────────────────────────────────────────────────────
   # Browse topics, messages, and consumer group offsets at http://localhost:8080
   kafka-ui:
