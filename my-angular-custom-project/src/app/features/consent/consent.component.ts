@@ -68,9 +68,9 @@ export class ConsentComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     });
 
-    // Live mode: auto-poll every 30s so external changes (curl, Swagger, test-flow.sh) appear
+    // Live mode: auto-poll every 10s so external changes (curl, Swagger, test-flow.sh) appear
     if (this.isLive) {
-      interval(30_000).pipe(
+      interval(10_000).pipe(
         switchMap(() => this.consentSvc.loadFromApi()),
         takeUntil(this.destroy$),
       ).subscribe(() => {

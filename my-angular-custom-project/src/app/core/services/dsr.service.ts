@@ -212,15 +212,15 @@ export class DsrService {
   // with takeUntil(destroy$) so polling stops on navigation away.
 
   startDsrPolling(): Observable<DsrRequest[]> {
-    return interval(30_000).pipe(switchMap(() => this.loadFromApi()));
+    return interval(10_000).pipe(switchMap(() => this.loadFromApi()));
   }
 
   startKafkaPolling(): Observable<KafkaEvent[]> {
-    return interval(15_000).pipe(switchMap(() => this.loadKafkaEvents()));
+    return interval(5_000).pipe(switchMap(() => this.loadKafkaEvents()));
   }
 
   startNotificationPolling(): Observable<ApiNotification[]> {
-    return interval(15_000).pipe(switchMap(() => this.loadNotifications()));
+    return interval(5_000).pipe(switchMap(() => this.loadNotifications()));
   }
 
   trackById(_index: number, request: DsrRequest): string {
