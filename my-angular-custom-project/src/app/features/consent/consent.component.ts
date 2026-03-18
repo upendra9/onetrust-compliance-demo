@@ -1,10 +1,10 @@
 // ── ConsentComponent ──────────────────────────────────────────────────────────
 // Demonstrates: Reactive Forms, FormBuilder, Validators, live preview via valueChanges
 
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, interval, switchMap } from 'rxjs';
 
 import { ConsentService }      from '../../core/services/consent.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -24,9 +24,12 @@ export class ConsentComponent implements OnInit, OnDestroy {
   consentSvc          = inject(ConsentService);
   private notifSvc    = inject(NotificationService);
   private apiMode     = inject(ApiModeService);
+  private cdr         = inject(ChangeDetectorRef);
   private destroy$    = new Subject<void>();
 
-  readonly isLive = this.apiMode.isLive;
+  readonly isLive   = this.apiMode.isLive;
+  refreshing        = false;
+  lastRefreshed: Date | null = null;
 
   records$     = this.consentSvc.records$;
   backendDown$ = this.consentSvc.backendDown$;
@@ -59,8 +62,22 @@ export class ConsentComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    // In live mode: load consent records from the backend (Redis-cached → MongoDB).
-    this.consentSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    // Initial load
+    this.consentSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.lastRefreshed = new Date();
+      this.cdr.markForCheck();
+    });
+
+    // Live mode: auto-poll every 30s so external changes (curl, Swagger, test-flow.sh) appear
+    if (this.isLive) {
+      interval(30_000).pipe(
+        switchMap(() => this.consentSvc.loadFromApi()),
+        takeUntil(this.destroy$),
+      ).subscribe(() => {
+        this.lastRefreshed = new Date();
+        this.cdr.markForCheck();
+      });
+    }
 
     // Load current config into form
     this.consentSvc.config$.pipe(takeUntil(this.destroy$)).subscribe(config => {
@@ -71,6 +88,23 @@ export class ConsentComponent implements OnInit, OnDestroy {
     // Live preview — valueChanges fires on every keystroke
     this.bannerForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(val => {
       this.preview = val as BannerConfig;
+    });
+  }
+
+  onRefresh(): void {
+    this.refreshing = true;
+    this.cdr.markForCheck();
+    this.consentSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.lastRefreshed = new Date();
+        this.refreshing = false;
+        this.notifSvc.success('Records reloaded from backend.');
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.refreshing = false;
+        this.cdr.markForCheck();
+      }
     });
   }
 

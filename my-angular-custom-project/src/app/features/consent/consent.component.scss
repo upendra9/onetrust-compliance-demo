@@ -66,6 +66,14 @@ h1 { font-size: 24px; font-weight: 700; color: #1a1f36; margin: 0 0 4px; }
 
 .records-header {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+  flex-wrap: wrap; gap: 10px;
+  .records-title { display: flex; align-items: baseline; gap: 12px; }
+  .records-actions { display: flex; align-items: center; gap: 8px; }
+}
+.last-refreshed { font-size: 12px; color: #718096; }
+.mode-badge { font-size: 12px; padding: 3px 8px; border-radius: 4px; }
+.mock-badge { background: #fffbeb; color: #92400e; border: 1px solid #f59e0b;
+  a { color: #d97706; font-weight: 600; }
 }
 
 .btn--sm { padding: 5px 12px; font-size: 13px; }

@@ -36,6 +36,19 @@ router.get('/counts', async (req, res) => {
   }
 });
 
+// ── GET /api/dsrs/:id ─────────────────────────────────────────────────────────
+// Fetch a single DSR by MongoDB _id.
+router.get('/:id', async (req, res) => {
+  try {
+    const dsr = await Dsr.findById(req.params.id).lean();
+    if (!dsr) return res.status(404).json({ error: 'DSR not found' });
+    res.json(dsr);
+  } catch (err) {
+    console.error('[dsr-service] GET /api/dsrs/:id error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ── POST /api/dsrs ────────────────────────────────────────────────────────────
 // Submit a new Data Subject Request.
 // dueDate defaults to 30 days from now if not provided (GDPR deadline).

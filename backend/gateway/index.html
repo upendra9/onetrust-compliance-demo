@@ -25,6 +25,14 @@
     .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
     .dot.orange { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
     .dot.purple { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+    .dot.blue { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .mode-row { display: flex; gap: 10px; margin-bottom: 20px; }
+    .mode-pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; border: 2px solid transparent; transition: all .2s; }
+    .mode-pill.mock { background: #1e293b; border-color: #f97316; color: #f97316; }
+    .mode-pill.mock:hover { background: #f97316; color: #fff; }
+    .mode-pill.live { background: #1e293b; border-color: #22c55e; color: #22c55e; }
+    .mode-pill.live:hover { background: #22c55e; color: #fff; }
+    .mode-pill .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.1); }
     .card h2 { font-size: 16px; font-weight: 600; }
     .card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
     .links { display: flex; flex-direction: column; gap: 8px; }
@@ -97,13 +105,29 @@
       </div>
     </div>
 
+    <!-- Angular UI — Mock vs Live -->
+    <div class="section-title">Angular UI</div>
+    <div class="mode-row">
+      <a class="mode-pill mock" href="http://localhost:4200" target="_blank">
+        🟡 Mock Mode <span class="badge">in-memory data · no backend needed</span>
+      </a>
+      <a class="mode-pill live" href="http://localhost:4200?api=live" target="_blank">
+        🟢 Live Mode <span class="badge">?api=live · real microservices</span>
+      </a>
+    </div>
+
     <!-- Observability Tools -->
     <div class="section-title">Observability Stack</div>
     <div class="tools">
       <a class="tool-card" href="http://localhost:4200" target="_blank">
-        <div class="icon">🅰️</div>
-        <div class="name">Angular UI</div>
+        <div class="icon">🟡</div>
+        <div class="name">Angular — Mock</div>
         <div class="port">localhost:4200</div>
+      </a>
+      <a class="tool-card" href="http://localhost:4200?api=live" target="_blank">
+        <div class="icon">🟢</div>
+        <div class="name">Angular — Live</div>
+        <div class="port">localhost:4200?api=live</div>
       </a>
       <a class="tool-card" href="http://localhost:3000/d/onetrust-overview" target="_blank">
         <div class="icon">📈</div>

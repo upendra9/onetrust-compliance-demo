@@ -59,11 +59,27 @@ flowchart LR
 ## Quick Start
 
 ```bash
-./backend/start.sh                    # Docker + Kafka + MongoDB + Redis + 3 services
+./backend/start.sh                         # Docker + Kafka + MongoDB + Redis + 3 services + gateway + observability
 
-open http://localhost:4200            # mock mode — no backend needed
-open http://localhost:4200?api=live   # live mode — full event-driven stack
-open http://localhost:8080            # Kafka UI — watch events in real time
+# Angular UI
+open http://localhost:4200                 # mock mode — no backend needed
+open http://localhost:4200?api=live        # live mode — full event-driven stack
+
+# Developer Portal & Gateway
+open http://localhost                      # nginx API gateway + developer portal
+
+# Observability
+open http://localhost:3000                 # Grafana dashboards (admin/admin)
+open http://localhost:9090                 # Prometheus metrics
+open http://localhost:16686                # Jaeger distributed traces
+
+# Infrastructure
+open http://localhost:8080                 # Kafka UI — watch events in real time
+
+# Swagger Docs
+open http://localhost:3001/api-docs        # consent-service OpenAPI
+open http://localhost:3002/api-docs        # dsr-service OpenAPI
+open http://localhost:3003/api-docs        # ai-governance-service OpenAPI
 ```
 
 ---
@@ -81,4 +97,4 @@ open http://localhost:8080            # Kafka UI — watch events in real time
 
 ## Stack
 
-`Angular 19` · `RxJS` · `Node.js` · `Express` · `Apache Kafka` · `MongoDB` · `Redis` · `Docker Compose` · `Kubernetes`
+`Angular 19` · `RxJS` · `Node.js` · `Express` · `Apache Kafka` · `MongoDB` · `Redis` · `nginx` · `Prometheus` · `Grafana` · `Jaeger` · `OpenTelemetry` · `Docker Compose` · `Kubernetes`

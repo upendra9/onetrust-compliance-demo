@@ -1,20 +1,33 @@
 #!/bin/bash
 # ── start.sh ──────────────────────────────────────────────────────────────────
-# Starts ALL backend services in one command via Docker Compose.
+# Starts ALL services in one command via Docker Compose + Angular frontend.
 # Run from repo root: ./backend/start.sh
 # Or from backend/:  ./start.sh
 #
 # Services started:
-#   zookeeper      — Kafka dependency (no browser UI — internal only)
-#   kafka          — Message broker (use Kafka UI to inspect)
-#   redis          — Cache layer
-#   mongodb        — Database
-#   kafka-ui       — http://localhost:8080
-#   consent-service — http://localhost:3001/health
-#   dsr-service    — http://localhost:3002/health
+#   Infrastructure:
+#     zookeeper           — Kafka dependency (internal only)
+#     kafka               — Message broker (9092)
+#     kafka-ui            — http://localhost:8080
+#     redis               — Cache layer (6379)
+#     mongodb             — Database (27017, admin/secret)
 #
-# To stop everything: Ctrl+C or  docker compose down
-# To rebuild after code changes: docker compose up --build -d
+#   Microservices:
+#     consent-service     — http://localhost:3001  (Kafka producer)
+#     dsr-service         — http://localhost:3002  (Kafka consumer)
+#     ai-governance-service — http://localhost:3003
+#
+#   API Gateway:
+#     gateway (nginx)     — http://localhost        (developer portal)
+#
+#   Observability:
+#     jaeger              — http://localhost:16686  (distributed tracing)
+#     prometheus          — http://localhost:9090   (metrics)
+#     grafana             — http://localhost:3000   (dashboards, admin/admin)
+#
+# To stop everything:        docker compose down
+# To rebuild after changes:  docker compose up --build -d
+# To view logs:              docker compose logs -f consent-service dsr-service
 
 set -e
 
@@ -53,7 +66,7 @@ fi
 # ── Step 2: Start all services via Docker Compose ─────────────────────────────
 # --build rebuilds consent-service and dsr-service images if source changed.
 # -d runs everything in the background.
-log "Starting all services (Kafka, Redis, MongoDB, consent-service, dsr-service)..."
+log "Starting all services (Kafka, Redis, MongoDB, 3 microservices, gateway, observability stack)..."
 docker compose up --build -d
 
 # ── Step 3: Wait for Kafka to be ready ───────────────────────────────────────
@@ -77,15 +90,16 @@ if [ "$KAFKA_READY" = false ]; then
 fi
 log "Kafka is ready"
 
-# ── Step 4: Wait for Node services to be healthy ─────────────────────────────
-log "Waiting for consent-service and dsr-service to be healthy..."
+# ── Step 4: Wait for all 3 Node services to be healthy ───────────────────────
+log "Waiting for consent-service, dsr-service, and ai-governance-service to be healthy..."
 echo -n "  "
 for i in $(seq 1 20); do
   CONSENT_OK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/health 2>/dev/null || echo "000")
   DSR_OK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/health 2>/dev/null || echo "000")
-  if [ "$CONSENT_OK" = "200" ] && [ "$DSR_OK" = "200" ]; then
+  AI_OK=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3003/health 2>/dev/null || echo "000")
+  if [ "$CONSENT_OK" = "200" ] && [ "$DSR_OK" = "200" ] && [ "$AI_OK" = "200" ]; then
     echo ""
-    log "Both services are healthy"
+    log "All 3 microservices are healthy"
     break
   fi
   echo -n "."
@@ -95,26 +109,41 @@ echo ""
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
-echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BOLD}  All services are running!${NC}"
-echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "  ${CYAN}consent-service${NC}   →  http://localhost:3001/health"
-echo -e "  ${CYAN}dsr-service${NC}       →  http://localhost:3002/health"
-echo -e "  ${CYAN}Kafka UI${NC}          →  http://localhost:8080"
-echo -e "  ${CYAN}MongoDB${NC}           →  localhost:27017  (admin/secret)"
-echo -e "  ${CYAN}Redis${NC}             →  localhost:6379"
+echo -e "  ${BOLD}Angular UI${NC}"
+echo -e "  ${CYAN}Mock mode${NC}               →  http://localhost:4200"
+echo -e "  ${CYAN}Live mode${NC}               →  http://localhost:4200${BOLD}?api=live${NC}"
 echo ""
-echo -e "  ${YELLOW}Zookeeper${NC} — no browser UI (internal Kafka dependency only)"
-echo -e "  ${YELLOW}           Check its status via: docker compose ps zookeeper${NC}"
+echo -e "  ${BOLD}API Gateway & Developer Portal${NC}"
+echo -e "  ${CYAN}Developer Portal${NC}        →  http://localhost"
 echo ""
-echo -e "  ${CYAN}Angular mock mode${NC} →  http://localhost:4200"
-echo -e "  ${CYAN}Angular live mode${NC} →  http://localhost:4200${BOLD}?api=live${NC}"
+echo -e "  ${BOLD}Microservices${NC}"
+echo -e "  ${CYAN}consent-service${NC}         →  http://localhost:3001/health"
+echo -e "  ${CYAN}dsr-service${NC}             →  http://localhost:3002/health"
+echo -e "  ${CYAN}ai-governance-service${NC}   →  http://localhost:3003/health"
 echo ""
-echo -e "  ${YELLOW}To stop everything:   docker compose down${NC}"
-echo -e "  ${YELLOW}To rebuild services:  docker compose up --build -d${NC}"
-echo -e "  ${YELLOW}To view logs:         docker compose logs -f consent-service dsr-service${NC}"
-echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "  ${BOLD}Swagger API Docs${NC}"
+echo -e "  ${CYAN}consent-service${NC}         →  http://localhost:3001/api-docs"
+echo -e "  ${CYAN}dsr-service${NC}             →  http://localhost:3002/api-docs"
+echo -e "  ${CYAN}ai-governance-service${NC}   →  http://localhost:3003/api-docs"
+echo ""
+echo -e "  ${BOLD}Observability${NC}"
+echo -e "  ${CYAN}Grafana${NC}                 →  http://localhost:3000  (admin/admin)"
+echo -e "  ${CYAN}Prometheus${NC}              →  http://localhost:9090"
+echo -e "  ${CYAN}Jaeger${NC}                  →  http://localhost:16686"
+echo ""
+echo -e "  ${BOLD}Infrastructure${NC}"
+echo -e "  ${CYAN}Kafka UI${NC}                →  http://localhost:8080"
+echo -e "  ${CYAN}MongoDB${NC}                 →  localhost:27017  (admin/secret)"
+echo -e "  ${CYAN}Redis${NC}                   →  localhost:6379"
+echo ""
+echo -e "  ${YELLOW}To stop everything:      docker compose down${NC}"
+echo -e "  ${YELLOW}To rebuild services:     docker compose up --build -d${NC}"
+echo -e "  ${YELLOW}To view logs:            docker compose logs -f consent-service dsr-service ai-governance-service${NC}"
+echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
 # ── Step 5: Start Angular frontend ────────────────────────────────────────────
@@ -138,8 +167,8 @@ else
   echo -e "${BOLD}  Backend services will keep running in Docker.${NC}"
   echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
   echo ""
-  echo -e "  ${CYAN}Mock mode${NC}  →  http://localhost:4200"
-  echo -e "  ${CYAN}Live mode${NC}  →  http://localhost:4200${BOLD}?api=live${NC}"
+  echo -e "  ${CYAN}Mock mode${NC}   →  http://localhost:4200"
+  echo -e "  ${CYAN}Live mode${NC}   →  http://localhost:4200${BOLD}?api=live${NC}"
   echo ""
 
   npx ng serve --open

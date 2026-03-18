@@ -7,15 +7,23 @@
 
 ```mermaid
 flowchart LR
-    UI["Angular 19<BR>4 pages · mock + live"] -->|"REST"| CS["consent-service :3001"]
-    UI -->|"REST"| DS["dsr-service :3002"]
-    UI -->|"REST"| AG["ai-governance-service :3003"]
+    UI["Angular 19<BR>4 pages · mock + live"] -->|"HTTP"| GW["nginx Gateway<BR>Developer Portal :80"]
+    GW -->|"/consent/*"| CS["consent-service :3001"]
+    GW -->|"/dsr/*"| DS["dsr-service :3002"]
+    GW -->|"/ai-governance/*"| AG["ai-governance-service :3003"]
     CS -->|"Kafka event"| DS
+    CS & DS & AG -->|"OTLP spans"| JAE["Jaeger :16686"]
+    CS & DS & AG -->|"/metrics"| PROM["Prometheus :9090"]
+    PROM --> GRAF["Grafana :3000"]
 
-    style UI fill:#0d47a1,color:#fff
-    style CS fill:#1b5e20,color:#fff
-    style DS fill:#1b5e20,color:#fff
-    style AG fill:#1b5e20,color:#fff
+    style UI   fill:#0d47a1,color:#fff
+    style GW   fill:#37474f,color:#fff
+    style CS   fill:#1b5e20,color:#fff
+    style DS   fill:#1b5e20,color:#fff
+    style AG   fill:#1b5e20,color:#fff
+    style JAE  fill:#1565c0,color:#fff
+    style PROM fill:#bf360c,color:#fff
+    style GRAF fill:#e65100,color:#fff
 ```
 
 > One URL param switches everything: `?api=mock` (offline) or `?api=live` (real backend).
@@ -65,19 +73,21 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    L1["▶ Start<BR>./backend/start.sh<BR>Kafka · MongoDB · Redis · 3 services · Angular"]
+    L1["▶ Start<BR>./backend/start.sh<BR>Kafka · MongoDB · Redis · 3 services<BR>nginx gateway · Grafana · Jaeger · Angular"]
     L2["▶ Open<BR>localhost:4200/dsr?api=live<BR>🟢 LIVE badge · polling starts"]
     L3["▶ Action<BR>Consent Manager: toggle to opted-out<BR>MongoDB saved · Redis cleared · Kafka published"]
     L4["▶ Automatic<BR>dsr-service consumes event<BR>DSR linked by email · KafkaEventLog written"]
     L5["▶ Visible<BR>🔗 LINKED badge · ⚡ NEW pulse · 🔔 toast<BR>within 15 seconds — no refresh"]
+    L6["▶ Observability<BR>Grafana: Kafka spike + HTTP rate<BR>Jaeger: full trace browser → MongoDB"]
 
-    L1 --> L2 --> L3 --> L4 --> L5
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6
 
     style L1 fill:#37474f,color:#fff
     style L2 fill:#0d47a1,color:#fff
     style L3 fill:#e65100,color:#fff
     style L4 fill:#4a148c,color:#fff
     style L5 fill:#1b5e20,color:#fff
+    style L6 fill:#bf360c,color:#fff
 ```
 
 ---
@@ -86,16 +96,20 @@ flowchart TD
 
 **Before the demo:**
 ```bash
-./backend/start.sh          # wait for "Listening on :3002" log
+./backend/start.sh          # wait for "All 3 microservices are healthy"
+cd backend && bash test-flow.sh   # optional: seed data + verify metrics
 ```
 
 **Open these tabs:**
 | Tab | URL | Watch For |
 |-----|-----|-----------|
-| Angular DSR | `localhost:4200/dsr?api=live` | `🟢 LIVE` badge in header |
+| Developer Portal | `localhost` | All 9 service cards visible |
 | Angular Consent | `localhost:4200/consent?api=live` | Records load from MongoDB |
+| Angular DSR | `localhost:4200/dsr?api=live` | `🟢 LIVE` badge · Kafka event feed |
 | Angular AI | `localhost:4200/ai-governance?api=live` | 4 AI systems seeded |
-| Kafka UI | `localhost:8080` | Messages appear on topic |
+| Grafana | `localhost:3000/d/onetrust-overview` | 12-panel dashboard live |
+| Jaeger | `localhost:16686` | Traces from consent-service |
+| Kafka UI | `localhost:8080` | Messages on `consent.updated` topic |
 
 ---
 

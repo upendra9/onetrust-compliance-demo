@@ -105,12 +105,25 @@
   <!-- Consent Records Table -->
   <section class="records-section">
     <div class="records-header">
-      <h2>Current Consent Records</h2>
-      @if (isLive) {
-        <button class="btn btn--primary btn--sm" (click)="showAddForm = !showAddForm">
-          {{ showAddForm ? 'Cancel' : '+ Add Record' }}
-        </button>
-      }
+      <div class="records-title">
+        <h2>Current Consent Records</h2>
+        @if (isLive && lastRefreshed) {
+          <span class="last-refreshed">Last updated {{ lastRefreshed | date:'HH:mm:ss' }}</span>
+        }
+        @if (!isLive) {
+          <span class="mode-badge mock-badge">🟡 Mock Mode — <a href="http://localhost:4200?api=live">switch to Live</a></span>
+        }
+      </div>
+      <div class="records-actions">
+        @if (isLive) {
+          <button class="btn btn--secondary btn--sm" (click)="onRefresh()" [disabled]="refreshing">
+            {{ refreshing ? '⟳ Loading…' : '⟳ Refresh' }}
+          </button>
+          <button class="btn btn--primary btn--sm" (click)="showAddForm = !showAddForm">
+            {{ showAddForm ? 'Cancel' : '+ Add Record' }}
+          </button>
+        }
+      </div>
     </div>
 
     <!-- Add-record inline form — live mode only -->
