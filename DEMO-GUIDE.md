@@ -233,12 +233,23 @@ curl -s -X PATCH http://localhost:3002/api/dsrs/DSR_ID/status \
 ## 🚀 One-Command Start Everything
 
 ```bash
-cd backend && docker-compose up -d && echo "✅ All services up"
+./backend/start.sh   # starts Docker infra + 3 microservices + gateway + observability + Angular
 ```
 
-Then:
+Then seed data and verify all metrics:
 ```bash
-bash test-flow.sh   # seeds data and verifies all metrics
+cd backend && bash test-flow.sh
+```
+
+All URLs after startup:
+```
+Angular UI       →  http://localhost:4200?api=live
+Developer Portal →  http://localhost
+Grafana          →  http://localhost:3000   (admin/admin)
+Prometheus       →  http://localhost:9090
+Jaeger           →  http://localhost:16686
+Kafka UI         →  http://localhost:8080
+Swagger (all)    →  http://localhost:3001/api-docs  |  :3002  |  :3003
 ```
 
 ---

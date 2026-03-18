@@ -204,13 +204,25 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Docker["Docker Compose (local dev)"]
+    subgraph Docker["Docker Compose (local dev) — 15 containers"]
         direction LR
-        SVC["3 Node.js services<BR>:3001 · :3002 · :3003"]
-        KFK["Apache Kafka + Zookeeper<BR>:9092 · :2181"]
-        KUI["Kafka UI<BR>:8080"]
-        MDB["MongoDB<BR>:27017"]
-        RED["Redis<BR>:6379"]
+        subgraph App["Application"]
+            SVC["3 Node.js microservices<BR>:3001 · :3002 · :3003"]
+            GW["nginx API Gateway<BR>Developer Portal :80"]
+        end
+        subgraph Messaging["Messaging"]
+            KFK["Apache Kafka + Zookeeper<BR>:9092 · :2181"]
+            KUI["Kafka UI<BR>:8080"]
+        end
+        subgraph Storage["Storage"]
+            MDB["MongoDB<BR>:27017"]
+            RED["Redis<BR>:6379"]
+        end
+        subgraph Obs["Observability"]
+            PROM["Prometheus<BR>:9090"]
+            GRAF["Grafana<BR>:3000"]
+            JAE["Jaeger<BR>:16686"]
+        end
     end
 
     subgraph K8S["Kubernetes (production-ready)"]
@@ -222,25 +234,35 @@ flowchart TB
 
     Docker -.->|"promote"| K8S
 
-    style SVC fill:#1b5e20,color:#fff
-    style KFK fill:#e65100,color:#fff
-    style KUI fill:#37474f,color:#fff
-    style MDB fill:#4a148c,color:#fff
-    style RED fill:#37474f,color:#fff
-    style NS  fill:#0d47a1,color:#fff
-    style DEP fill:#0d47a1,color:#fff
-    style PF  fill:#37474f,color:#fff
+    style SVC  fill:#1b5e20,color:#fff
+    style GW   fill:#0d47a1,color:#fff
+    style KFK  fill:#e65100,color:#fff
+    style KUI  fill:#37474f,color:#fff
+    style MDB  fill:#4a148c,color:#fff
+    style RED  fill:#37474f,color:#fff
+    style PROM fill:#bf360c,color:#fff
+    style GRAF fill:#e65100,color:#fff
+    style JAE  fill:#1565c0,color:#fff
+    style NS   fill:#0d47a1,color:#fff
+    style DEP  fill:#0d47a1,color:#fff
+    style PF   fill:#37474f,color:#fff
 ```
 
 ### Start Everything
 
 ```bash
-./backend/start.sh          # starts Docker infra + 3 Node.js services + Angular
+./backend/start.sh          # starts Docker infra + 3 Node.js services + gateway + observability + Angular
 
-# Then open:
-open http://localhost:4200/dsr?api=live        # DSR in live mode
-open http://localhost:4200/ai-governance?api=live  # AI Governance in live mode
-open http://localhost:8080                     # Kafka UI
+# Key URLs:
+open http://localhost:4200?api=live       # Angular UI in live mode
+open http://localhost                     # Developer Portal (nginx gateway)
+open http://localhost:3000                # Grafana (admin/admin)
+open http://localhost:9090                # Prometheus
+open http://localhost:16686               # Jaeger traces
+open http://localhost:8080                # Kafka UI
+open http://localhost:3001/api-docs       # Swagger (consent-service)
+open http://localhost:3002/api-docs       # Swagger (dsr-service)
+open http://localhost:3003/api-docs       # Swagger (ai-governance-service)
 ```
 
 ### API Endpoints
