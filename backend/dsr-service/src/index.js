@@ -7,6 +7,8 @@ const dsrRoutes           = require('./routes/dsr.routes');
 const eventsRoutes        = require('./routes/events.routes');
 const notificationsRoutes = require('./routes/notifications.routes');
 const { register, metricsMiddleware } = require('./metrics');
+const swaggerUi = require('swagger-ui-express');
+const { swaggerSpec, swaggerUiOptions } = require('./swagger');
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -29,6 +31,10 @@ app.use('/api/notifications', notificationsRoutes);
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'dsr-service' });
 });
+
+// Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+app.get('/api-docs.json', (_req, res) => { res.json(swaggerSpec); });
 
 // Prometheus metrics scrape endpoint
 app.get('/metrics', async (_req, res) => {

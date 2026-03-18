@@ -6,6 +6,8 @@ const { connectRedis } = require('./redis');
 const { connectProducer } = require('./kafka');
 const consentRoutes = require('./routes/consent.routes');
 const { register, metricsMiddleware } = require('./metrics');
+const swaggerUi = require('swagger-ui-express');
+const { swaggerSpec, swaggerUiOptions } = require('./swagger');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -28,6 +30,10 @@ app.use('/api/consents', consentRoutes);
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'consent-service' });
 });
+
+// Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+app.get('/api-docs.json', (_req, res) => { res.json(swaggerSpec); });
 
 // Prometheus metrics scrape endpoint
 app.get('/metrics', async (_req, res) => {

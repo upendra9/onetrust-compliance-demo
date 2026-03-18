@@ -1,5 +1,6 @@
 const { Kafka } = require('kafkajs');
 const { Dsr, ProcessedEvent, KafkaEventLog } = require('./db');
+const { kafkaConsumedTotal, kafkaEventLinksTotal } = require('./metrics');
 
 // ── Kafka Client ──────────────────────────────────────────────────────────────
 const kafka = new Kafka({
@@ -83,6 +84,10 @@ async function startConsumer() {
         linkedDsrId,
         receivedAt:  new Date(event.timestamp || Date.now()),
       });
+
+      // ── Step 4: Metrics ────────────────────────────────────────────────────
+      kafkaConsumedTotal.inc({ status: 'success' });
+      if (linkedDsrId) kafkaEventLinksTotal.inc();
     },
   });
 

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OneTrust Platform — Developer Portal</title>
+  <style>
+    :root {
+      --bg: #0f1117; --card: #1a1d2e; --border: #2d3148;
+      --accent: #4f6ef7; --green: #22c55e; --orange: #f97316;
+      --purple: #a855f7; --text: #e2e8f0; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 20px 40px; display: flex; align-items: center; gap: 16px; }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header span { background: var(--accent); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-bottom: 40px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; transition: border-color .2s; }
+    .card:hover { border-color: var(--accent); }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.orange { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+    .dot.purple { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+    .card h2 { font-size: 16px; font-weight: 600; }
+    .card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+    .links { display: flex; flex-direction: column; gap: 8px; }
+    .link-row { display: flex; gap: 8px; }
+    a.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; text-decoration: none; transition: opacity .2s; }
+    a.btn:hover { opacity: .8; }
+    a.btn.primary { background: var(--accent); color: #fff; }
+    a.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    a.btn.green-btn { background: #15803d; color: #fff; }
+    .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 40px; }
+    .tool-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; text-decoration: none; color: var(--text); transition: border-color .2s; }
+    .tool-card:hover { border-color: var(--accent); }
+    .tool-card .icon { font-size: 28px; margin-bottom: 8px; }
+    .tool-card .name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .tool-card .port { font-size: 12px; color: var(--muted); }
+    .commands { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 40px; }
+    .cmd { background: #0a0c14; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .cmd code { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 13px; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmd-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .copy-btn { background: var(--border); border: none; color: var(--text); padding: 5px 10px; border-radius: 5px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .copy-btn:hover { background: var(--accent); }
+    footer { border-top: 1px solid var(--border); padding: 20px 40px; text-align: center; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🔐 OneTrust Platform</h1>
+    </div>
+    <span>Developer Portal</span>
+  </header>
+
+  <div class="container">
+
+    <!-- Microservices -->
+    <div class="section-title">Microservices</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-header"><div class="dot green"></div><h2>Consent Service</h2></div>
+        <p>Manages user consent records across domains. Publishes <code>consent.updated</code> events to Kafka on every status change. Backed by MongoDB + Redis read-through cache.</p>
+        <div class="links">
+          <div class="link-row">
+            <a class="btn primary" href="http://localhost:3001/api-docs" target="_blank">📖 Swagger UI</a>
+            <a class="btn ghost" href="http://localhost:3001/health" target="_blank">❤️ Health</a>
+            <a class="btn ghost" href="http://localhost:3001/metrics" target="_blank">📊 Metrics</a>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="dot orange"></div><h2>DSR Service</h2></div>
+        <p>Handles Data Subject Requests (access, deletion, portability). Consumes <code>consent.updated</code> Kafka events and auto-links withdrawal events to pending deletion DSRs.</p>
+        <div class="links">
+          <div class="link-row">
+            <a class="btn primary" href="http://localhost:3002/api-docs" target="_blank">📖 Swagger UI</a>
+            <a class="btn ghost" href="http://localhost:3002/health" target="_blank">❤️ Health</a>
+            <a class="btn ghost" href="http://localhost:3002/metrics" target="_blank">📊 Metrics</a>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="dot purple"></div><h2>AI Governance Service</h2></div>
+        <p>Maintains inventory of all AI systems. Tracks risk levels (high/limited/minimal/unacceptable) and guardrail coverage. Aligned with EU AI Act compliance.</p>
+        <div class="links">
+          <div class="link-row">
+            <a class="btn primary" href="http://localhost:3003/api-docs" target="_blank">📖 Swagger UI</a>
+            <a class="btn ghost" href="http://localhost:3003/health" target="_blank">❤️ Health</a>
+            <a class="btn ghost" href="http://localhost:3003/metrics" target="_blank">📊 Metrics</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Observability Tools -->
+    <div class="section-title">Observability Stack</div>
+    <div class="tools">
+      <a class="tool-card" href="http://localhost:4200" target="_blank">
+        <div class="icon">🅰️</div>
+        <div class="name">Angular UI</div>
+        <div class="port">localhost:4200</div>
+      </a>
+      <a class="tool-card" href="http://localhost:3000/d/onetrust-overview" target="_blank">
+        <div class="icon">📈</div>
+        <div class="name">Grafana</div>
+        <div class="port">localhost:3000 · admin/admin</div>
+      </a>
+      <a class="tool-card" href="http://localhost:9090" target="_blank">
+        <div class="icon">🔥</div>
+        <div class="name">Prometheus</div>
+        <div class="port">localhost:9090</div>
+      </a>
+      <a class="tool-card" href="http://localhost:16686" target="_blank">
+        <div class="icon">🔭</div>
+        <div class="name">Jaeger Tracing</div>
+        <div class="port">localhost:16686</div>
+      </a>
+      <a class="tool-card" href="http://localhost:8080" target="_blank">
+        <div class="icon">📨</div>
+        <div class="name">Kafka UI</div>
+        <div class="port">localhost:8080</div>
+      </a>
+    </div>
+
+    <!-- Quick Commands -->
+    <div class="section-title">Quick Test Commands</div>
+    <div class="commands">
+      <div class="cmd">
+        <span class="cmd-label">Run full E2E test flow</span>
+        <code>cd backend && bash test-flow.sh</code>
+        <button class="copy-btn" onclick="copy(this,'cd backend && bash test-flow.sh')">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Create consent</span>
+        <code>curl -s -X POST http://localhost:3001/api/consents -H "Content-Type: application/json" -d '{"domain":"demo.com","category":"analytics","status":"active","requesterEmail":"user@demo.com"}'</code>
+        <button class="copy-btn" onclick="copy(this,`curl -s -X POST http://localhost:3001/api/consents -H 'Content-Type: application/json' -d '{\"domain\":\"demo.com\",\"category\":\"analytics\",\"status\":\"active\",\"requesterEmail\":\"user@demo.com\"}'`)">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Submit DSR (deletion)</span>
+        <code>curl -s -X POST http://localhost:3002/api/dsrs -H "Content-Type: application/json" -d '{"type":"deletion","requesterEmail":"user@demo.com","requesterName":"Demo User"}'</code>
+        <button class="copy-btn" onclick="copy(this,`curl -s -X POST http://localhost:3002/api/dsrs -H 'Content-Type: application/json' -d '{\"type\":\"deletion\",\"requesterEmail\":\"user@demo.com\",\"requesterName\":\"Demo User\"}'`)">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Fire Kafka event (update consent)</span>
+        <code>curl -s -X PUT http://localhost:3001/api/consents/&lt;ID&gt; -H "Content-Type: application/json" -d '{"status":"opted-out","domain":"demo.com","requesterEmail":"user@demo.com"}'</code>
+        <button class="copy-btn" onclick="copy(this,`curl -s -X PUT http://localhost:3001/api/consents/PASTE_ID -H 'Content-Type: application/json' -d '{\"status\":\"opted-out\",\"domain\":\"demo.com\",\"requesterEmail\":\"user@demo.com\"}'`)">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Check Kafka events (DSR service log)</span>
+        <code>docker-compose logs dsr-service --tail 20</code>
+        <button class="copy-btn" onclick="copy(this,'docker-compose logs dsr-service --tail 20')">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Prometheus targets health</span>
+        <code>curl -s http://localhost:9090/api/v1/targets | python3 -c "import json,sys; [print(t['labels']['job'],t['health']) for t in json.load(sys.stdin)['data']['activeTargets']]"</code>
+        <button class="copy-btn" onclick="copy(this,`curl -s http://localhost:9090/api/v1/targets | python3 -c \"import json,sys; [print(t['labels']['job'],t['health']) for t in json.load(sys.stdin)['data']['activeTargets']]\"`)">Copy</button>
+      </div>
+      <div class="cmd">
+        <span class="cmd-label">Start all services</span>
+        <code>cd backend && docker-compose up -d</code>
+        <button class="copy-btn" onclick="copy(this,'cd backend && docker-compose up -d')">Copy</button>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>OneTrust Platform Demo · Event-Driven Microservices · Angular 19 + Node.js + Kafka + MongoDB + Redis</footer>
+
+  <script>
+    function copy(btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      });
+    }
+  </script>
+</body>
+</html>

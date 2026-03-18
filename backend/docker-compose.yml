@@ -159,6 +159,22 @@ services:
       - prometheus
     restart: on-failure
 
+  # ── API Gateway (nginx) ──────────────────────────────────────────────────────
+  # Single entry point → routes /consent/* /dsr/* /ai-governance/* to services
+  # Developer Portal → http://localhost (central bookmark page)
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/index.html:/usr/share/nginx/html/index.html:ro
+    depends_on:
+      - consent-service
+      - dsr-service
+      - ai-governance-service
+    restart: on-failure
+
 volumes:
   mongo_data:
   grafana_data:
