@@ -134,7 +134,7 @@ export class DsrComponent implements OnInit, OnDestroy {
   }
 
   trackById(_i: number, r: DsrRequest): string { return r.id; }
-  trackByEventId(_i: number, e: { _id: string; messageId: string }): string { return e._id ?? e.messageId; }
+  trackByEventId(_i: number, e: { _id?: string; messageId: string }): string { return e._id ?? e.messageId; }
 
   contentPreview(content: Record<string, unknown>): string {
     const str = JSON.stringify(content);

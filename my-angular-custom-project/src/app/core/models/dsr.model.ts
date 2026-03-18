@@ -19,7 +19,7 @@ export enum DsrStatus {
 
 // Kafka event log entry — received from GET /api/events on the dsr-service
 export interface KafkaEvent {
-  _id:         string;
+  _id?:        string;   // present on MongoDB-backed events; absent on mock seed
   messageId:   string;   // Kafka eventId
   topic:       string;   // e.g. 'consent.updated'
   eventType:   string;   // e.g. 'CONSENT_UPDATED'

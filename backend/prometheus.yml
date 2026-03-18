@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'consent-service'
+    static_configs:
+      - targets: ['consent-service:3001']
+    metrics_path: /metrics
+
+  - job_name: 'dsr-service'
+    static_configs:
+      - targets: ['dsr-service:3002']
+    metrics_path: /metrics
+
+  - job_name: 'ai-governance-service'
+    static_configs:
+      - targets: ['ai-governance-service:3003']
+    metrics_path: /metrics

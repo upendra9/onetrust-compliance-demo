@@ -57,10 +57,13 @@ services:
       REDIS_URL: redis://redis:6379
       KAFKA_BROKERS: kafka:29092
       CORS_ORIGIN: http://localhost:4200
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      NODE_ENV: development
     depends_on:
       - kafka
       - redis
       - mongodb
+      - jaeger
     restart: on-failure
 
   dsr-service:
@@ -72,9 +75,12 @@ services:
       MONGO_URI: mongodb://admin:secret@mongodb:27017/onetrust?authSource=admin
       KAFKA_BROKERS: kafka:29092
       CORS_ORIGIN: http://localhost:4200
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      NODE_ENV: development
     depends_on:
       - kafka
       - mongodb
+      - jaeger
     restart: on-failure
 
   ai-governance-service:
@@ -85,8 +91,24 @@ services:
       PORT: 3003
       MONGO_URI: mongodb://admin:secret@mongodb:27017/onetrust?authSource=admin
       CORS_ORIGIN: http://localhost:4200
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      NODE_ENV: development
     depends_on:
       - mongodb
+      - jaeger
+    restart: on-failure
+
+  # ── Jaeger (distributed tracing UI) ─────────────────────────────────────────
+  # Receives OTLP spans from all three microservices and the Angular browser.
+  # View full request traces at http://localhost:16686
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"   # Jaeger UI — search and visualise traces
+      - "4317:4317"     # OTLP gRPC receiver
+      - "4318:4318"     # OTLP HTTP receiver (used by all services + Angular)
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
     restart: on-failure
 
   # ── Kafka UI (monitoring) ────────────────────────────────────────────────────
@@ -101,5 +123,58 @@ services:
     depends_on:
       - kafka
 
+  # ── Prometheus (metrics collection) ─────────────────────────────────────────
+  # Scrapes /metrics from all three microservices every 15s.
+  # Query metrics at http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    depends_on:
+      - consent-service
+      - dsr-service
+      - ai-governance-service
+    restart: on-failure
+
+  # ── Grafana (metrics visualisation) ─────────────────────────────────────────
+  # Dashboards for HTTP latency, business KPIs, Kafka throughput, and Node.js internals.
+  # Login: admin / admin  →  http://localhost:3000
+  grafana:
+    image: grafana/grafana:10.3.3
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: on-failure
+
+  # ── API Gateway (nginx) ──────────────────────────────────────────────────────
+  # Single entry point → routes /consent/* /dsr/* /ai-governance/* to services
+  # Developer Portal → http://localhost (central bookmark page)
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway/index.html:/usr/share/nginx/html/index.html:ro
+    depends_on:
+      - consent-service
+      - dsr-service
+      - ai-governance-service
+    restart: on-failure
+
 volumes:
   mongo_data:
+  grafana_data:

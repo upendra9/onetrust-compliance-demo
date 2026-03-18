@@ -1,4 +1,5 @@
 const { Kafka } = require('kafkajs');
+const { kafkaProducedTotal } = require('./metrics');
 
 // ── Kafka Client ──────────────────────────────────────────────────────────────
 // KAFKA_BROKERS from env — comma-separated list of broker addresses
@@ -39,6 +40,7 @@ async function publishEvent(topic, payload) {
       },
     ],
   });
+  kafkaProducedTotal.inc({ status: 'success' });
   console.log(`[Kafka] Published → topic="${topic}" eventId="${payload.eventId}"`);
 }
 

@@ -1,0 +1,168 @@
+{
+  "uid": "onetrust-overview",
+  "title": "OneTrust Platform — Overview",
+  "tags": ["onetrust"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": { "text": "Prometheus", "value": "PBFA97CFB590B2093" },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Datasource"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "HTTP Requests — Consent",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } },
+      "targets": [{ "expr": "sum(consent_http_requests_total)", "legendFormat": "Total" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "HTTP Requests — DSR",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } } },
+      "targets": [{ "expr": "sum(dsr_http_requests_total)", "legendFormat": "Total" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "HTTP Requests — AI Gov",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] } } },
+      "targets": [{ "expr": "sum(ai_gov_http_requests_total)", "legendFormat": "Total" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Kafka Produced",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "orange", "value": null }] } } },
+      "targets": [{ "expr": "sum(consent_kafka_produced_total)", "legendFormat": "Produced" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Kafka Consumed",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "yellow", "value": null }] } } },
+      "targets": [{ "expr": "sum(dsr_kafka_consumed_total)", "legendFormat": "Consumed" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Service Uptime",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "unit": "s", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } } },
+      "targets": [{ "expr": "time() - consent_process_start_time_seconds", "legendFormat": "consent uptime" }]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "HTTP Request Rate — All Services (req/s)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 }, "unit": "reqps" } },
+      "targets": [
+        { "expr": "sum(rate(consent_http_requests_total[1m]))", "legendFormat": "consent-service" },
+        { "expr": "sum(rate(dsr_http_requests_total[1m]))", "legendFormat": "dsr-service" },
+        { "expr": "sum(rate(ai_gov_http_requests_total[1m]))", "legendFormat": "ai-governance-service" }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "HTTP P95 Latency — All Services (ms)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 }, "unit": "ms" } },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(consent_http_request_duration_seconds_bucket{route!=\"/metrics\"}[1m]))) * 1000", "legendFormat": "consent p95" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(dsr_http_request_duration_seconds_bucket{route!=\"/metrics\"}[1m]))) * 1000", "legendFormat": "dsr p95" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(ai_gov_http_request_duration_seconds_bucket{route!=\"/metrics\"}[1m]))) * 1000", "legendFormat": "ai-gov p95" }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Kafka — Produced vs Consumed (events/s)",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 }, "unit": "short" } },
+      "targets": [
+        { "expr": "sum(rate(consent_kafka_produced_total[1m]))", "legendFormat": "produced/s" },
+        { "expr": "sum(rate(dsr_kafka_consumed_total[1m]))", "legendFormat": "consumed/s" }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Business Events — Consent Updates & Redis Cache",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 2 }, "unit": "short" } },
+      "targets": [
+        { "expr": "sum(rate(consent_updates_total[1m]))", "legendFormat": "consent updates/s" },
+        { "expr": "sum(rate(consent_redis_cache_hits_total[1m]))", "legendFormat": "redis hits/s" },
+        { "expr": "sum(rate(consent_redis_cache_misses_total[1m]))", "legendFormat": "redis misses/s" },
+        { "expr": "sum(rate(dsr_kafka_event_links_total[1m]))", "legendFormat": "dsr event links/s" }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Node.js Heap Used (MB)",
+      "gridPos": { "x": 0, "y": 20, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 1, "fillOpacity": 10 }, "unit": "decmbytes" } },
+      "targets": [
+        { "expr": "consent_nodejs_heap_size_used_bytes / 1024 / 1024", "legendFormat": "consent heap" },
+        { "expr": "dsr_nodejs_heap_size_used_bytes / 1024 / 1024", "legendFormat": "dsr heap" },
+        { "expr": "ai_gov_nodejs_heap_size_used_bytes / 1024 / 1024", "legendFormat": "ai-gov heap" }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "CPU Usage — All Services",
+      "gridPos": { "x": 12, "y": 20, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "fieldConfig": { "defaults": { "custom": { "lineWidth": 1, "fillOpacity": 10 }, "unit": "percentunit" } },
+      "targets": [
+        { "expr": "rate(consent_process_cpu_user_seconds_total[1m])", "legendFormat": "consent CPU" },
+        { "expr": "rate(dsr_process_cpu_user_seconds_total[1m])", "legendFormat": "dsr CPU" },
+        { "expr": "rate(ai_gov_process_cpu_user_seconds_total[1m])", "legendFormat": "ai-gov CPU" }
+      ]
+    }
+  ]
+}
