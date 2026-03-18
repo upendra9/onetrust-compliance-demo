@@ -1,3 +1,4 @@
+require('./otel'); // must be first — patches require() before any other module loads
 const express = require('express');
 const cors = require('cors');
 const { connectDB } = require('./db');
@@ -5,15 +6,18 @@ const { startConsumer } = require('./kafka');
 const dsrRoutes           = require('./routes/dsr.routes');
 const eventsRoutes        = require('./routes/events.routes');
 const notificationsRoutes = require('./routes/notifications.routes');
+const { register, metricsMiddleware } = require('./metrics');
 
 const app = express();
 const PORT = process.env.PORT || 3002;
 
 // ── Middleware ────────────────────────────────────────────────────────────────
+app.use(metricsMiddleware);
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:4200',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'X-App-Name', 'X-Request-Id'],
+  allowedHeaders: ['Content-Type', 'X-App-Name', 'X-Request-Id', 'traceparent', 'tracestate'],
+  exposedHeaders: ['traceparent'],
 }));
 app.use(express.json());
 
@@ -24,6 +28,12 @@ app.use('/api/notifications', notificationsRoutes);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'dsr-service' });
+});
+
+// Prometheus metrics scrape endpoint
+app.get('/metrics', async (_req, res) => {
+  res.set('Content-Type', register.contentType);
+  res.end(await register.metrics());
 });
 
 // ── Startup ───────────────────────────────────────────────────────────────────

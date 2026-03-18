@@ -1,15 +1,23 @@
-// ── OpenTelemetry Initialisation ───────────────────────────────────────────
+// ── OpenTelemetry Initialisation (Angular Browser) ────────────────────────
 // Bootstrapped once in main.ts before Angular starts.
-// Instruments:
-//   - HTTP fetch calls (auto-instrumented) → one span per API request
-//   - Document load timing → initial page performance span
-//   - User interactions (click events) → interaction spans
 //
-// Exporter: OTLP/HTTP → http://localhost:4318/v1/traces
-//   Compatible with Jaeger, Grafana Tempo, Honeycomb, or any OTLP collector.
-//   In production: set window.__OTEL_EXPORTER_URL__ via index.html or CDN edge.
+// END-TO-END TRACE FLOW:
+//   Browser click / navigation
+//     → fetch span [onetrust-angular] — carries W3C traceparent header
+//       → HTTP span [consent-service | dsr-service | ai-governance-service]
+//         → MongoDB span (find / save)
+//         → Redis span (cache hit/miss)      ← consent-service only
+//         → Kafka producer span              ← consent-service only
+//           → Kafka consumer span [dsr-service] ← linked via Kafka headers
+//             → MongoDB span (DSR link)
 //
-// All telemetry is NO-OP when the collector is unreachable — app never breaks.
+// All spans share the same traceId — searchable in Jaeger by traceId or service.
+//
+// Exporter: OTLP/HTTP → http://localhost:4318 (Jaeger all-in-one)
+//   View traces: http://localhost:16686
+//   In production: set window.__OTEL_EXPORTER_URL__ at edge / index.html.
+//
+// NO-OP when collector unreachable — app never breaks.
 // ───────────────────────────────────────────────────────────────────────────
 
 import { WebTracerProvider, BatchSpanProcessor } from '@opentelemetry/sdk-trace-web';
