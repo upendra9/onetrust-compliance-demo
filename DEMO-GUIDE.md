@@ -1,5 +1,5 @@
 # OneTrust Platform — Interview Demo Guide
-> Interviewer: **Tej Luthra, OneTrust** · Role: Platform / Backend Engineering
+> Role: Platform / Backend Engineering
 
 ---
 
@@ -163,6 +163,7 @@ Point to panels:
 
 **Q: What would you do differently in production?**
 > 1. Replace nginx with Kong/API Gateway (auth, rate limiting, circuit breakers). 2. Jaeger → Grafana Tempo for traces storage. 3. MongoDB Atlas with encryption at rest. 4. GitHub Actions CI/CD. 5. Kubernetes with HPA. 6. Schema Registry for Kafka Avro schemas — prevents breaking changes.
+
 
 ---
 
