@@ -22,7 +22,7 @@ flowchart TD
 
     G3 --> F3["AI Governance<BR>────────────────<BR>Browse AI system inventory<BR>Risk: High · Limited · Minimal<BR>Toggle guardrails per system<BR>Live: persists to MongoDB"]
 
-    G4 --> F4["Notifications<BR>────────────────<BR>Toast in header — auto-fires<BR>New DSR · overdue · linked event<BR>No refresh needed<BR>Polls every 15 seconds"]
+    G4 --> F4["Notifications<BR>────────────────<BR>Toast in header — auto-fires<BR>New DSR · overdue · linked event<BR>No refresh needed<BR>Polls every 5 seconds"]
 
     style U  fill:#455a64,color:#fff
     style G1 fill:#37474f,color:#fff
@@ -39,7 +39,7 @@ flowchart TD
 
 ## Consent → DSR Auto-Link Flow
 
-> The most important cross-feature behaviour: changing a consent automatically links to any open deletion request for the same email.
+> The most important cross-feature behaviour: changing a consent automatically links to the most recent DSR for the same email — any type, any status.
 
 ```mermaid
 flowchart LR
@@ -64,7 +64,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S1["submitted"] --> S2["in_progress"]
+    S1["submitted"] --> S2["in-progress"]
     S2 --> S3["completed"]
     S2 --> S4["rejected"]
     S1 --> S4
@@ -89,11 +89,11 @@ flowchart LR
 | FR-01 | Consent CRUD | Create · read · update · delete consent records with full audit trail |
 | FR-02 | Redis Cache | Read-through cache — `source: cache` vs `source: db` on every GET |
 | FR-03 | DSR Submission | Submit typed request — access · deletion · portability · correction · opt-out |
-| FR-04 | DSR Status Update | Progress through submitted → in_progress → completed / rejected |
+| FR-04 | DSR Status Update | Progress through `submitted` → `in-progress` → `completed` / `rejected` |
 | FR-05 | Kafka Auto-Link | Consent change auto-links to open DSR by `requesterEmail` — idempotent |
 | FR-06 | Notification Aggregation | `/api/notifications` merges new DSRs · overdue · linked events into one feed |
 | FR-07 | Toast Rendering | Header toast fires on `NotificationService` emit — OnPush safe via `markForCheck()` |
-| FR-08 | Live Polling | DSR · Kafka · notification intervals (5–10s / 10s / 15s) with `switchMap` + `takeUntil` |
+| FR-08 | Live Polling | DSR: 10s · Kafka events: 5s · notifications: 5s — all use `interval()` + `switchMap` + `takeUntil` |
 | FR-09 | AI Inventory | List · register · risk-rate · toggle guardrails — seeded on first startup |
 | FR-10 | Live / Mock Isolation | `?api=live` vs `?api=mock` — strict separation, no cross-mode fallback |
 | FR-11 | DSR Visual Feedback | Row-flash animation (3s green→orange pulse) on newly linked DSRs · "🔗 LINKED" badge · loading spinner + "Last refreshed at HH:MM:SS" timestamp |

@@ -167,11 +167,11 @@ flowchart LR
 
 ## Notification Polling Flow
 
-> Angular polls every 15 seconds. Only new IDs fire toasts.
+> Angular polls every 5 seconds. Only new IDs fire toasts.
 
 ```mermaid
 flowchart TD
-    POLL["Angular interval 15s<BR>GET /api/notifications"]
+    POLL["Angular interval 5s<BR>GET /api/notifications"]
 
     POLL --> AGG["dsr-service aggregates<BR>new DSRs · overdue · linked events<BR>sorted newest-first"]
 

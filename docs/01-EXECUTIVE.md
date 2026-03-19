@@ -38,7 +38,7 @@ flowchart LR
 flowchart LR
     A["User opts out<BR>of consent"] --> B["Event published<BR>to Kafka"]
     B --> C["DSR auto-linked<BR>by email match"]
-    C --> D["🔔 Toast fires<BR>within 15 seconds<BR>automatically"]
+    C --> D["🔔 Toast fires<BR>within 5–10 seconds<BR>automatically"]
 
     style A fill:#455a64,color:#fff
     style B fill:#e65100,color:#fff
@@ -110,7 +110,7 @@ The following would be required before a real-world deployment. These are intent
 |-------------------------|-----------|
 | AI-Ready Governance | AI system inventory · risk tiers · guardrail toggle |
 | Automated DSR Workflows | 30-day deadline · auto-link via Kafka · status lifecycle |
-| Real-Time Compliance Alerts | Polling every 15s · dedup · toast notification |
+| Real-Time Compliance Alerts | Notifications poll every 5s · DSR poll every 10s · dedup · toast |
 | API-First / OneConnector | 3 REST microservices · Postman collection included |
 
 ---

@@ -80,7 +80,7 @@ flowchart LR
 
     User --> A["🤖 AI Governance\n─────────────────────\nInventory every AI system\nRisk: High · Limited · Minimal\nToggle guardrails · EU AI Act tiers\nLive: persists to MongoDB"]
 
-    User --> N["🔔 Live Notifications\n─────────────────────\nToast alerts fire automatically\nNew DSR · overdue · consent linked\nSession dedup — no flood\nPolls every 15 seconds"]
+    User --> N["🔔 Live Notifications\n─────────────────────\nToast alerts fire automatically\nNew DSR · overdue · consent linked\nSession dedup — no flood\nPolls every 5 seconds"]
 
     style User fill:#1a1f36,color:#fff
     style C    fill:#1565c0,color:#fff
@@ -99,7 +99,7 @@ flowchart LR
     S2["2\nMongoDB saved\nRedis cache cleared"]
     S3["3\nKafka publishes\nconsent.updated"]
     S4["4\nDSR service consumes\nlinks DSR by email\n🔗 LINKED badge fires"]
-    S5["5\n🔔 Toast fires\nwithin 15 seconds"]
+    S5["5\n🔔 Toast fires\nwithin 5–10 seconds"]
 
     S1 --> S2 --> S3 --> S4 --> S5
 

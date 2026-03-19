@@ -55,7 +55,7 @@ flowchart LR
     B1["GDPR · CCPA<BR>Consent must be<BR>recorded + withdrawable"] --> S1["✅ Consent Manager<BR>audit trail · instant opt-out"]
     B2["30-day DSR deadline<BR>regulatory obligation"] --> S2["✅ DSR Workflow<BR>auto due-date · auto-link"]
     B3["EU AI Act<BR>high-risk AI must<BR>be inventoried"] --> S3["✅ AI Governance<BR>risk tiers · guardrail toggle"]
-    B4["Real-time alerts<BR>teams need signals now"] --> S4["✅ Notifications<BR>15s polling · toast · dedup"]
+    B4["Real-time alerts<BR>teams need signals now"] --> S4["✅ Notifications<BR>5s polling · toast · dedup"]
 
     style B1 fill:#b71c1c,color:#fff
     style B2 fill:#b71c1c,color:#fff
@@ -77,7 +77,7 @@ flowchart TD
     L2["▶ Open<BR>localhost:4200/dsr?api=live<BR>🟢 LIVE badge · polling starts"]
     L3["▶ Action<BR>Consent Manager: toggle to opted-out<BR>MongoDB saved · Redis cleared · Kafka published"]
     L4["▶ Automatic<BR>dsr-service consumes event<BR>DSR linked by email · KafkaEventLog written"]
-    L5["▶ Visible<BR>🔗 LINKED badge · ⚡ NEW pulse · 🔔 toast<BR>within 15 seconds — no refresh"]
+    L5["▶ Visible<BR>🔗 LINKED badge · row flash · 🔔 toast<BR>within 5–10 seconds — no refresh"]
     L6["▶ Observability<BR>Grafana: Kafka spike + HTTP rate<BR>Jaeger: full trace browser → MongoDB"]
 
     L1 --> L2 --> L3 --> L4 --> L5 --> L6
