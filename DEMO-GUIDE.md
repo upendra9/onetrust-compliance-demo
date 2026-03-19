@@ -94,10 +94,14 @@ graph TB
 **Click through:**
 1. **Dashboard** tab → KPI cards (active consents, open DSRs, AI systems)
 2. **Consent Management** tab → toggle a consent to `opted-out`
-3. **DSR Management** tab → show Kafka events appearing in real-time (5-event log, expand one)
-4. **AI Governance** tab → show risk matrix
+3. **DSR Management** tab → watch the linked DSR row **flash green→orange** and the **🔗 LINKED** badge appear within seconds — no manual refresh
+4. Expand a Kafka event in the event feed to show the raw JSON payload
+5. **AI Governance** tab → show risk matrix
 
-**Key talking point:** *"Consent toggle fires a Kafka event. The DSR service consumes it and auto-links to a pending deletion request for the same email — zero direct HTTP coupling."*
+**Key talking points:**
+- *"Consent toggle fires a Kafka event. The DSR service consumes it and auto-links to a pending deletion request for the same email — zero direct HTTP coupling."*
+- *"The row-flash animation uses a CSS keyframe triggered by a `recentlyLinkedIds` Set in the component — the component detects the notification, adds the DSR ID, and clears it after 10 seconds. No polling hack — it's clean RxJS."*
+- *"In mock mode this works identically — a `window._mockPendingNotification` flag bridges consent→DSR locally, so the entire demo runs offline."*
 
 ---
 

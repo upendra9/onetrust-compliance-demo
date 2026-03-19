@@ -150,6 +150,21 @@ flowchart LR
 
 ---
 
+## Real-Time UI Behaviour (DSR Workflow)
+
+> Visual feedback makes the event-driven flow tangible during a demo.
+
+| Feature | Detail |
+|---------|--------|
+| **Row-flash animation** | When a Kafka event links a DSR, the row pulses green→orange for 3 seconds via a CSS keyframe. The ID is added to `recentlyLinkedIds: Set<string>` and cleared after 10 seconds. |
+| **🔗 LINKED badge** | Any DSR row with a `linkedConsentId` shows a green dashed-border badge, persisting beyond the flash. |
+| **Loading spinner** | Refresh button shows a spinner while the `GET /api/dsrs` call is in flight (`isLoading: boolean`). |
+| **Last-refreshed timestamp** | Displayed as "Last refreshed at HH:MM:SS" after every successful load — gives the interviewer confidence the data is live. |
+| **Polling speed** | DSR polling runs every 5–10 seconds in both mock and live mode, enabling visible real-time updates on screen without manual refresh. |
+| **Mock event simulation** | In mock mode, toggling a consent to `opted-out` sets `window._mockPendingNotification`. The DSR service `startNotificationPolling()` detects this flag, matches by `requesterEmail`, appends an `[auto]` note, and clears the flag — simulating the full Kafka flow with zero backend. |
+
+---
+
 ## Notification Polling Flow
 
 > Angular polls every 15 seconds. Only new IDs fire toasts.
