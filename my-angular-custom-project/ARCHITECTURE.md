@@ -173,7 +173,7 @@ flowchart TB
 - **Persistence (MongoDB):** Five collections — `consents`, `dsrRequests`, `KafkaEventLog` (full audit trail of every Kafka message received), `ProcessedEvent` (idempotency — prevents double-processing), `aiSystems` (AI inventory managed by ai-governance-service).
 - **Caching (Redis):** Read-through cache on the Consent Service. Cache is invalidated on every write (POST / PUT / DELETE). Two key patterns: `consent:{domain}:all` (60s TTL) and `consent:{domain}:count:active` (30s TTL).
 - **Angular Proxy:** `proxy.conf.json` routes `/api/consents` → `:3001`, `/api/dsrs` → `:3002`, and `/api/ai-systems` → `:3003` for local dev. Environment URLs are absolute (`http://localhost:3001/3002/3003`) for direct cross-origin calls with CORS.
-- **Notification Polling (live mode only):** Angular DSR component polls `GET /api/notifications` every 15 seconds. The endpoint aggregates new DSRs, overdue DSRs, and linked Kafka events into a unified list. Toast notifications fire only for IDs not seen in the current session (`Set<string>` dedup), with a suppression guard on the first load to prevent toast floods.
+- **Notification Polling (live mode only):** Angular DSR component runs three independent pollers — notifications every **5s**, Kafka events every **5s**, DSR list every **10s** — all using `interval()` + `switchMap` + `takeUntil(destroy$)`. The `/api/notifications` endpoint aggregates new DSRs, overdue DSRs, and linked Kafka events. Toast notifications fire only for IDs not seen in the current session (`Set<string>` dedup), with a suppression guard on the first load to prevent toast floods.
 
 ---
 

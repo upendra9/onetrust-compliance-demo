@@ -99,7 +99,7 @@ graph TB
 5. **AI Governance** tab → show risk matrix
 
 **Key talking points:**
-- *"Consent toggle fires a Kafka event. The DSR service consumes it and auto-links to a pending deletion request for the same email — zero direct HTTP coupling."*
+- *"Consent toggle fires a Kafka event. The DSR service consumes it and auto-links to the most recent DSR for the same email — any request type — zero direct HTTP coupling."*
 - *"The row-flash animation uses a CSS keyframe triggered by a `recentlyLinkedIds` Set in the component — the component detects the notification, adds the DSR ID, and clears it after 10 seconds. No polling hack — it's clean RxJS."*
 - *"In mock mode this works identically — a `window._mockPendingNotification` flag bridges consent→DSR locally, so the entire demo runs offline."*
 
