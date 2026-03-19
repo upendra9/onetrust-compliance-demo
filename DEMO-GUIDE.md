@@ -3,6 +3,12 @@
 
 ---
 
+> **Before the demo — important:** This is a **local-only demo**. The Netlify URL only supports `?api=mock` (no backend). To show the full live event-driven flow (Kafka, MongoDB, Redis, Grafana, Jaeger), Docker Desktop must be running on your machine. Run `./backend/start.sh` and use `http://localhost:4200?api=live`.
+>
+> **Why live mode can't run on Netlify (free tier):** The backend requires 12 Docker containers — MongoDB, Redis, Apache Kafka, Zookeeper, 3 Node.js microservices, nginx, Prometheus, Grafana, Jaeger, and Kafka UI. Deploying this to the cloud requires a paid provider (AWS ECS, GCP Cloud Run, or a managed Kubernetes cluster). That's intentionally out of scope for this demo.
+
+---
+
 ## 🔖 Bookmarks — Open These Before the Interview
 
 | # | What | URL | Creds |
