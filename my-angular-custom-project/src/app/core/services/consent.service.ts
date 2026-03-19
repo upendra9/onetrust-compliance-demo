@@ -161,10 +161,10 @@ export class ConsentService {
           id: `mock-notif-${Date.now()}`,
           type: 'linked_event',
           severity: 'success',
-          message: `Mock Event: ${record.category || 'Marketing'} opt-out for ${record.requesterEmail || 'user'} — linked to DSR`,
-          entityId: record.id,
-          email: record.requesterEmail,
-          category: record.category,
+          message: `Mock Event: ${previous.category || 'Marketing'} opt-out for ${previous.requesterEmail || 'user'} — linked to DSR`,
+          entityId: previous.id,
+          email: previous.requesterEmail,
+          category: previous.category,
           createdAt: new Date().toISOString()
         };
       }
