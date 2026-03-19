@@ -56,11 +56,11 @@ async function startConsumer() {
       let linkedDsrId = null;
 
       if (event.payload.status === 'opted-out' && event.payload.requesterEmail) {
-        // Find the LATEST pending deletion request for this user
+        // Find the LATEST record for this user (any status)
+        // We remove the status filter for the demo so it links even if the user
+        // was fast to click 'Complete'.
         const linkedDsr = await Dsr.findOne({
           requesterEmail: event.payload.requesterEmail,
-          type: 'deletion',
-          status: { $in: ['submitted', 'in-progress'] },
         }).sort({ createdAt: -1 });
 
         if (linkedDsr) {

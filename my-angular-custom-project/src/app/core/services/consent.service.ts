@@ -152,6 +152,22 @@ export class ConsentService {
       }).subscribe({
         error: (err) => console.warn('[ConsentService] Sync to backend failed (kept local):', err.message),
       });
+    } else {
+      // ── Mock Event Simulation ──────────────────────────────────────────────
+      // To simulate the Kafka pipeline in mock mode, we flag that a change occurred.
+      // DsrService will pick this up on its next notification poll.
+      if (previous && status === ConsentStatus.Opted_Out) {
+        (window as any)._mockPendingNotification = {
+          id: `mock-notif-${Date.now()}`,
+          type: 'linked_event',
+          severity: 'success',
+          message: `Mock Event: ${previous.category || 'Marketing'} opt-out for ${previous.requesterEmail || 'user'} — linked to DSR`,
+          entityId: previous.id,
+          email: previous.requesterEmail,
+          category: previous.category,
+          createdAt: new Date().toISOString()
+        };
+      }
     }
   }
 

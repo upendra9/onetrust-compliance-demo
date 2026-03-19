@@ -17,9 +17,14 @@
     <div>
       <h1>Data Subject Requests</h1>
       <p class="subtitle">GDPR · CCPA · LGPD — DSR Workflow</p>
+      @if (lastRefreshed) {
+        <p class="last-refreshed">Last updated {{ lastRefreshed | date:'HH:mm:ss' }}</p>
+      }
     </div>
     <div class="header-actions">
-      <button class="btn btn--secondary" (click)="refresh()">🔄 Refresh Queue</button>
+      <button class="btn btn--secondary" (click)="refresh()" [disabled]="refreshing">
+        {{ refreshing ? '⟳ Loading...' : '🔄 Refresh Queue' }}
+      </button>
       <button class="btn btn--primary" (click)="openForm()">+ New Request</button>
     </div>
   </div>
@@ -89,7 +94,8 @@
         <tbody>
           @for (r of requests; track trackById($index, r)) {
             <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today"
-                [class.row-highlight]="isRecent(r)">
+                [class.row-highlight]="isRecent(r)"
+                [class.row-flash]="recentlyLinkedIds.has(r.id)">
               <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
               <td>
                 <div class="requester-name">{{ r.requesterName }}</div>
@@ -105,7 +111,10 @@
               </td>
               <td class="activity-cell">
                 @if (isRecent(r)) {
-                  <span class="pulse-badge">⚡ NEW</span>
+                  <div class="linked-alert">
+                    <span class="pulse-badge">⚡ AUTOMATED LINK</span>
+                    <span class="alert-text">{{ parseLastEvent(r.notes) || 'Consent Opt-Out Link' }} Detected</span>
+                  </div>
                 }
                 <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
               </td>

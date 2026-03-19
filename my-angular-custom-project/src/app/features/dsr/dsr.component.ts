@@ -30,6 +30,10 @@ export class DsrComponent implements OnInit, OnDestroy {
   private fb       = inject(FormBuilder);
   private destroy$ = new Subject<void>();
 
+  readonly isLive   = this.apiMode.isLive;
+  refreshing        = false;
+  lastRefreshed: Date | null = null;
+
   requests$    = this.dsrSvc.requests$;
   backendDown$ = this.dsrSvc.backendDown$;
   kafkaEvents$ = this.dsrSvc.kafkaEvents$.pipe(map(events => events.slice(0, 5)));
@@ -38,6 +42,9 @@ export class DsrComponent implements OnInit, OnDestroy {
   today     = new Date();
   DsrStatus = DsrStatus;   // expose enum to template
   DsrType   = DsrType;
+
+  // Track IDs that were JUST linked to trigger the row-flash animation
+  recentlyLinkedIds = new Set<string>();
 
   newRequestForm = this.fb.group({
     requesterName:  ['', Validators.required],
@@ -55,20 +62,62 @@ export class DsrComponent implements OnInit, OnDestroy {
     });
 
     // Trigger HTTP load (demonstrates HttpClient + interceptor)
-    this.refresh();
+    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.lastRefreshed = new Date();
+      this.cdr.markForCheck();
+    });
 
-    // Live mode: seed notification dedup set silently, then start auto-polling.
+    // ── Auto-Polling (Live & Mock) ───────────────────────────────────────────
+    // We enable these in BOTH modes for the demo so the "Kafka Link" story works
+    // even without the full backend running.
     // All subscriptions are cleaned up by takeUntil(destroy$) in ngOnDestroy.
-    if (this.apiMode.isLive) {
-      this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
-      this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe();
-    }
+    
+    // Seed notification dedup set silently on first load
+    this.dsrSvc.loadNotifications().pipe(takeUntil(this.destroy$)).subscribe();
+    
+    // Start background intervals
+    this.dsrSvc.startDsrPolling().pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.lastRefreshed = new Date();
+      this.cdr.markForCheck();
+    });
+    this.dsrSvc.startKafkaPolling().pipe(takeUntil(this.destroy$)).subscribe();
+    
+    // Notification polling: triggers the row-flash and toast
+    this.dsrSvc.startNotificationPolling().pipe(takeUntil(this.destroy$)).subscribe(items => {
+      items.forEach(item => {
+        if (item.type === 'linked_event') {
+          // Trigger the 3-second CSS flash animation on the DSR row
+          const id = item.entityId || 'dsr-001';
+          this.recentlyLinkedIds.add(id);
+          this.cdr.markForCheck();
+          
+          // Remove after animation finishes + buffer
+          setTimeout(() => {
+            this.recentlyLinkedIds.delete(id);
+            this.cdr.markForCheck();
+          }, 10000);
+        }
+      });
+    });
   }
 
   refresh(): void {
-    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    this.refreshing = true;
+    this.cdr.markForCheck();
+    
+    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.lastRefreshed = new Date();
+        this.refreshing = false;
+        this.notifSvc.success('Queue reloaded from backend.');
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.refreshing = false;
+        this.cdr.markForCheck();
+      }
+    });
+    
     this.dsrSvc.loadKafkaEvents().pipe(takeUntil(this.destroy$)).subscribe();
   }
 

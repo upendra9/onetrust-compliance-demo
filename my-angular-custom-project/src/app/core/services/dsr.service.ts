@@ -149,11 +149,51 @@ export class DsrService {
   }
 
   // ── loadNotifications ────────────────────────────────────────────────────────
-  // live mode only: fetches GET /api/notifications and fires toasts for unseen items.
+  // mock mode: returns a simulated notification once per session when a consent change is detected
+  // live mode: fetches GET /api/notifications and fires toasts for unseen items.
   // First call seeds seenNotificationIds silently (no toasts) to avoid flooding
   // the user with historical alerts on page load.
   loadNotifications(): Observable<ApiNotification[]> {
-    if (!this.apiMode.isLive) return of([]);
+    if (!this.apiMode.isLive) {
+      // In mock mode, check for a pending mock notification flagged by ConsentService
+      const pending = (window as any)._mockPendingNotification;
+      if (pending) {
+        delete (window as any)._mockPendingNotification;
+        
+        // ── Mock "Consumption" Logic ──────────────────────────────────────────
+        // When we 'receive' a notification in mock mode, we simulate the backend
+        // having updated the DSR record. We find the matching DSR and link it.
+        const current = this.requestsSubject.getValue();
+        
+        // Find the latest record matching the email from the notification
+        const emailToMatch = (pending as any).email;
+        let targetId = pending.entityId;
+
+        if (emailToMatch) {
+          const matched = current.filter(r => r.requesterEmail === emailToMatch).sort((a,b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+          if (matched.length > 0) targetId = matched[0].id;
+        }
+
+        if (!targetId && current.length > 0) targetId = current[0].id; // Fallback to first record
+        
+        const updated = current.map(r => {
+          if (r.id === targetId) {
+            return {
+              ...r,
+              linkedConsentId: 'c-mock-999',
+              notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Linked to ' + ((pending as any).category || 'Marketing') + ' consent opt-out event via Kafka.'
+            };
+          }
+          return r;
+        });
+        
+        // We also update the notification object to ensure the UI flashes the right row
+        pending.entityId = targetId!;
+        this.requestsSubject.next(updated);
+        return of([pending]);
+      }
+      return of([]);
+    }
 
     return this.http.get<ApiNotification[]>(`${environment.dsrServiceUrl}/api/notifications`).pipe(
       tap(items => {
@@ -184,15 +224,15 @@ export class DsrService {
   // with takeUntil(destroy$) so polling stops on navigation away.
 
   startDsrPolling(): Observable<DsrRequest[]> {
-    return interval(30_000).pipe(switchMap(() => this.loadFromApi()));
+    return interval(10_000).pipe(switchMap(() => this.loadFromApi()));
   }
 
   startKafkaPolling(): Observable<KafkaEvent[]> {
-    return interval(15_000).pipe(switchMap(() => this.loadKafkaEvents()));
+    return interval(5_000).pipe(switchMap(() => this.loadKafkaEvents()));
   }
 
   startNotificationPolling(): Observable<ApiNotification[]> {
-    return interval(15_000).pipe(switchMap(() => this.loadNotifications()));
+    return interval(5_000).pipe(switchMap(() => this.loadNotifications()));
   }
 
   trackById(_index: number, request: DsrRequest): string {

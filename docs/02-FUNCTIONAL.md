@@ -93,9 +93,12 @@ flowchart LR
 | FR-05 | Kafka Auto-Link | Consent change auto-links to open DSR by `requesterEmail` — idempotent |
 | FR-06 | Notification Aggregation | `/api/notifications` merges new DSRs · overdue · linked events into one feed |
 | FR-07 | Toast Rendering | Header toast fires on `NotificationService` emit — OnPush safe via `markForCheck()` |
-| FR-08 | Live Polling | DSR · Kafka · notification intervals (30s / 15s / 15s) with `switchMap` + `takeUntil` |
+| FR-08 | Live Polling | DSR · Kafka · notification intervals (5–10s / 10s / 15s) with `switchMap` + `takeUntil` |
 | FR-09 | AI Inventory | List · register · risk-rate · toggle guardrails — seeded on first startup |
 | FR-10 | Live / Mock Isolation | `?api=live` vs `?api=mock` — strict separation, no cross-mode fallback |
+| FR-11 | DSR Visual Feedback | Row-flash animation (3s green→orange pulse) on newly linked DSRs · "🔗 LINKED" badge · loading spinner + "Last refreshed at HH:MM:SS" timestamp |
+| FR-12 | Mock Event Simulation | In mock mode, toggling consent to opted-out sets `window._mockPendingNotification` flag — dsr.service picks this up to auto-link a matching DSR locally; full demo flow without any backend |
+| FR-13 | Universal Kafka Linking | dsr-service consumer links consent events to the most recent DSR by `requesterEmail` regardless of DSR type or status — maximises demo reliability |
 
 ### Non-Functional Requirements
 
