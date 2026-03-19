@@ -168,7 +168,7 @@ flowchart TB
 ```
 
 ### Infrastructure Summary
-- **Orchestration:** Three microservices containerized via **Docker Compose** (production-ready for Kubernetes).
+- **Orchestration:** Three microservices containerized via **Docker Compose** for local development. Kubernetes manifests exist in `/backend/k8s/` but are not wired to a live cluster — promotion to K8s is a future step.
 - **Messaging (Kafka):** Asynchronous event bus — `consent-service` publishes `consent.updated` when a record status changes; `dsr-service` consumes and updates linked DSR requests automatically.
 - **Persistence (MongoDB):** Five collections — `consents`, `dsrRequests`, `KafkaEventLog` (full audit trail of every Kafka message received), `ProcessedEvent` (idempotency — prevents double-processing), `aiSystems` (AI inventory managed by ai-governance-service).
 - **Caching (Redis):** Read-through cache on the Consent Service. Cache is invalidated on every write (POST / PUT / DELETE). Two key patterns: `consent:{domain}:all` (60s TTL) and `consent:{domain}:count:active` (30s TTL).

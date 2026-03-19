@@ -240,14 +240,14 @@ flowchart TB
         end
     end
 
-    subgraph K8S["Kubernetes (production-ready)"]
+    subgraph K8S["Kubernetes (manifests exist — not wired to cluster)"]
         direction LR
         NS["Namespace: onetrust"]
         DEP["Deployments + Services<BR>ClusterIP :80"]
         PF["Port-forward for local testing<BR>kubectl port-forward"]
     end
 
-    Docker -.->|"promote"| K8S
+    Docker -.->|"promote when ready"| K8S
 
     style SVC  fill:#1b5e20,color:#fff
     style GW   fill:#0d47a1,color:#fff
