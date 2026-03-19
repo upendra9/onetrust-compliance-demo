@@ -26,6 +26,11 @@ export class DsrService {
   private seenNotificationIds = new Set<string>();
   private initialNotificationLoadDone = false;
 
+  // Mock mode: drip queue of pre-seeded notifications — one fires per poll cycle
+  // after the initial silent load, so the demo shows live notifications without Docker.
+  private mockNotifQueue: ApiNotification[] = this.seedMockNotifications();
+  private mockInitialLoadDone = false;
+
   // Live mode starts empty — data only arrives from the real backend
   // Mock mode pre-seeds so the UI is never blank during demos
   private requestsSubject     = new BehaviorSubject<DsrRequest[]>(this.apiMode.isLive ? [] : this.seedData());
@@ -155,16 +160,16 @@ export class DsrService {
   // the user with historical alerts on page load.
   loadNotifications(): Observable<ApiNotification[]> {
     if (!this.apiMode.isLive) {
-      // In mock mode, check for a pending mock notification flagged by ConsentService
+      // Priority 1: consent toggle in the UI fires _mockPendingNotification immediately
       const pending = (window as any)._mockPendingNotification;
       if (pending) {
         delete (window as any)._mockPendingNotification;
-        
+
         // ── Mock "Consumption" Logic ──────────────────────────────────────────
         // When we 'receive' a notification in mock mode, we simulate the backend
         // having updated the DSR record. We find the matching DSR and link it.
         const current = this.requestsSubject.getValue();
-        
+
         // Find the latest record matching the email from the notification
         const emailToMatch = (pending as any).email;
         let targetId = pending.entityId;
@@ -175,7 +180,7 @@ export class DsrService {
         }
 
         if (!targetId && current.length > 0) targetId = current[0].id; // Fallback to first record
-        
+
         const updated = current.map(r => {
           if (r.id === targetId) {
             return {
@@ -186,12 +191,45 @@ export class DsrService {
           }
           return r;
         });
-        
+
         // We also update the notification object to ensure the UI flashes the right row
         pending.entityId = targetId!;
         this.requestsSubject.next(updated);
+
+        // Fire toast for user-triggered consent change
+        this.notifSvc.success(pending.message);
         return of([pending]);
       }
+
+      // Priority 2: first call on page load — suppress all toasts, set flag, return empty
+      if (!this.mockInitialLoadDone) {
+        this.mockInitialLoadDone = true;
+        return of([]);
+      }
+
+      // Priority 3: drip one pre-seeded mock notification per poll cycle
+      if (this.mockNotifQueue.length > 0) {
+        const notif = this.mockNotifQueue.shift()!;
+
+        // Fire toast (same severity logic as live mode)
+        if (notif.severity === 'warning') this.notifSvc.warning(notif.message);
+        else if (notif.severity === 'success') this.notifSvc.success(notif.message);
+        else this.notifSvc.info(notif.message);
+
+        // For linked_event: update the matching DSR to show the LINKED badge
+        if (notif.type === 'linked_event' && notif.entityId) {
+          const current = this.requestsSubject.getValue();
+          const updated = current.map(r =>
+            r.id === notif.entityId
+              ? { ...r, linkedConsentId: 'c-mock-auto', notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Marketing consent opt-out — DSR auto-linked via Kafka.' }
+              : r
+          );
+          this.requestsSubject.next(updated);
+        }
+
+        return of([notif]);
+      }
+
       return of([]);
     }
 
@@ -246,12 +284,17 @@ export class DsrService {
   private seedData(): DsrRequest[] {
     const now = new Date();
     const due30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const overdue = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000);
+    const due10 = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+    const overdue5 = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000);
+    const overdue12 = new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000);
     return [
-      { id: 'dsr-001', type: DsrType.Deletion,    status: DsrStatus.InProgress, requesterEmail: 'alice@example.com', requesterName: 'Alice Johnson', submittedAt: new Date('2026-02-01'), dueDate: overdue,  completedAt: null, notes: 'GDPR Article 17 request', assignedTo: 'Privacy Team' },
-      { id: 'dsr-002', type: DsrType.Access,       status: DsrStatus.Submitted,  requesterEmail: 'bob@example.com',   requesterName: 'Bob Martinez',   submittedAt: new Date('2026-03-01'), dueDate: due30,    completedAt: null, notes: 'CCPA request',         assignedTo: 'Unassigned' },
-      { id: 'dsr-003', type: DsrType.Portability,  status: DsrStatus.Completed,  requesterEmail: 'carol@example.com', requesterName: 'Carol White',    submittedAt: new Date('2026-01-15'), dueDate: due30,    completedAt: new Date('2026-02-10'), notes: '', assignedTo: 'Privacy Team' },
-      { id: 'dsr-004', type: DsrType.Rectification,status: DsrStatus.AwaitingVerification, requesterEmail: 'dave@example.com', requesterName: 'Dave Kim', submittedAt: new Date('2026-03-05'), dueDate: due30, completedAt: null, notes: 'Incorrect address on file', assignedTo: 'Data Ops' },
+      { id: 'dsr-001', type: DsrType.Deletion,      status: DsrStatus.InProgress,          requesterEmail: 'alice@example.com',  requesterName: 'Alice Johnson',  submittedAt: new Date('2026-02-01'), dueDate: overdue5,  completedAt: null, notes: 'GDPR Article 17 deletion request', assignedTo: 'Privacy Team' },
+      { id: 'dsr-002', type: DsrType.Access,         status: DsrStatus.Submitted,           requesterEmail: 'bob@example.com',    requesterName: 'Bob Martinez',   submittedAt: new Date('2026-03-01'), dueDate: due30,     completedAt: null, notes: 'CCPA data access request', assignedTo: 'Unassigned' },
+      { id: 'dsr-003', type: DsrType.Portability,    status: DsrStatus.Completed,           requesterEmail: 'carol@example.com',  requesterName: 'Carol White',    submittedAt: new Date('2026-01-15'), dueDate: due30,     completedAt: new Date('2026-02-10'), notes: 'Data export delivered via secure link', assignedTo: 'Privacy Team' },
+      { id: 'dsr-004', type: DsrType.Rectification,  status: DsrStatus.AwaitingVerification,requesterEmail: 'dave@example.com',   requesterName: 'Dave Kim',       submittedAt: new Date('2026-03-05'), dueDate: due10,     completedAt: null, notes: 'Incorrect address on file — identity verification pending', assignedTo: 'Data Ops' },
+      { id: 'dsr-005', type: DsrType.OptOut,         status: DsrStatus.Submitted,           requesterEmail: 'frank@example.com',  requesterName: 'Frank Thompson', submittedAt: new Date('2026-03-15'), dueDate: due30,     completedAt: null, notes: 'Opt-out of all marketing communications', assignedTo: 'Unassigned' },
+      { id: 'dsr-006', type: DsrType.Access,         status: DsrStatus.Submitted,           requesterEmail: 'elena@example.com',  requesterName: 'Elena Garcia',   submittedAt: new Date('2026-03-18'), dueDate: due30,     completedAt: null, notes: 'Requesting full data inventory per GDPR Article 15', assignedTo: 'Unassigned' },
+      { id: 'dsr-007', type: DsrType.OptOut,         status: DsrStatus.InProgress,          requesterEmail: 'grace@example.com',  requesterName: 'Grace Lee',      submittedAt: new Date('2026-02-20'), dueDate: overdue12, completedAt: null, notes: 'Opt-out from analytics and ad tracking', assignedTo: 'Privacy Team' },
     ];
   }
 
@@ -262,8 +305,8 @@ export class DsrService {
         messageId: 'evt-a1b2c3d4-0001',
         topic: 'consent.updated',
         eventType: 'CONSENT_UPDATED',
-        content: { consentId: 'c-101', status: 'opted-out', category: 'marketing', requesterEmail: 'alice@example.com' },
-        linkedDsrId: 'dsr-001',
+        content: { consentId: 'c-101', status: 'opted-out', category: 'marketing', requesterEmail: 'frank@example.com' },
+        linkedDsrId: 'dsr-005',
         receivedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
       },
       {
@@ -271,8 +314,8 @@ export class DsrService {
         messageId: 'evt-b2c3d4e5-0002',
         topic: 'consent.updated',
         eventType: 'CONSENT_UPDATED',
-        content: { consentId: 'c-102', status: 'active', category: 'analytics', requesterEmail: 'bob@example.com' },
-        linkedDsrId: null,
+        content: { consentId: 'c-102', status: 'opted-out', category: 'analytics', requesterEmail: 'alice@example.com' },
+        linkedDsrId: 'dsr-001',
         receivedAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
       },
       {
@@ -280,9 +323,65 @@ export class DsrService {
         messageId: 'evt-c3d4e5f6-0003',
         topic: 'consent.updated',
         eventType: 'CONSENT_UPDATED',
-        content: { consentId: 'c-103', status: 'opted-out', category: 'functional', requesterEmail: 'carol@example.com' },
+        content: { consentId: 'c-103', status: 'active', category: 'functional', requesterEmail: 'bob@example.com' },
         linkedDsrId: null,
-        receivedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        receivedAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+      },
+      {
+        _id: 'evt-mock-004',
+        messageId: 'evt-d4e5f6g7-0004',
+        topic: 'consent.updated',
+        eventType: 'CONSENT_UPDATED',
+        content: { consentId: 'c-104', status: 'opted-out', category: 'advertising', requesterEmail: 'grace@example.com' },
+        linkedDsrId: 'dsr-007',
+        receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      },
+    ];
+  }
+
+  // Pre-seeded notifications that drip out one per poll cycle in mock mode.
+  // Simulates the real-time event stream without requiring the Docker backend.
+  private seedMockNotifications(): ApiNotification[] {
+    return [
+      {
+        id: 'mock-notif-001',
+        type: 'new_dsr',
+        severity: 'info',
+        message: '📬 New access request from Elena Garcia (GDPR Art.15)',
+        entityId: 'dsr-006',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'mock-notif-002',
+        type: 'overdue_dsr',
+        severity: 'warning',
+        message: '⚠️ Overdue: Alice Johnson\'s deletion request is 5 days past the 30-day deadline',
+        entityId: 'dsr-001',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'mock-notif-003',
+        type: 'linked_event',
+        severity: 'success',
+        message: '🔗 Kafka: Marketing opt-out for frank@example.com — DSR auto-linked by consent pipeline',
+        entityId: 'dsr-005',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'mock-notif-004',
+        type: 'overdue_dsr',
+        severity: 'warning',
+        message: '⚠️ Overdue: Grace Lee\'s opt-out request is 12 days past deadline — escalation required',
+        entityId: 'dsr-007',
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'mock-notif-005',
+        type: 'new_dsr',
+        severity: 'info',
+        message: '📬 New opt-out request from Grace Lee — assigned to Privacy Team',
+        entityId: 'dsr-007',
+        createdAt: new Date().toISOString(),
       },
     ];
   }
