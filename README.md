@@ -1,9 +1,9 @@
 # OneTrust Privacy & AI Governance Platform
 
-> A full-stack compliance engineering demo built to mirror OneTrust's 2026 AI-Ready Governance strategy.
-> Runs fully offline (`?api=mock`) or against a real event-driven backend (`?api=live` — **local only**).
+> A full-stack compliance engineering demo — event-driven microservices, real-time DSR automation, and AI risk tracking.
 
-> **Netlify / deployed URL:** Only `?api=mock` works on the hosted preview. Live mode (`?api=live`) requires the full Docker stack running locally — MongoDB, Redis, Kafka, and all three microservices cannot be deployed on a free hosting tier. See [Quick Start](#quick-start) to run the full stack on your machine.
+> [!WARNING]
+> **Live mode is local only.** The Netlify URL runs in `?api=mock` (no backend). To run `?api=live`, start Docker locally with `./backend/start.sh`.
 
 ---
 
