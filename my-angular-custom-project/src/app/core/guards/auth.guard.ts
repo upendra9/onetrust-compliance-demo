@@ -12,11 +12,11 @@ export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   if (isAuthenticated) {
-    console.log(`[AuthGuard] ✔ Access granted to ${state.url}`);
+    console.debug(`[AuthGuard] ✔ Access granted to ${state.url}`);
     return true;
   }
 
-  console.warn(`[AuthGuard] ✖ Access denied to ${state.url} — redirecting to /`);
+  console.debug(`[AuthGuard] ✖ Access denied to ${state.url} — redirecting to /`);
   router.navigate(['/']);
   return false;
 };

@@ -2,11 +2,10 @@
 
 > A full-stack compliance engineering demo — event-driven microservices, real-time DSR automation, and AI risk tracking.
 
-> [!NOTE]
-> **Mock mode live demo:** [upendra9.github.io/onetrust-compliance-demo](https://upendra9.github.io/onetrust-compliance-demo) — no backend required, runs entirely in the browser.
->
+**Live demo (mock mode):** [upendra9.github.io/onetrust-compliance-demo](https://upendra9.github.io/onetrust-compliance-demo) · no backend required
+
 > [!WARNING]
-> **Live mode is local only.** Requires Docker running locally. To run `?api=live`, start Docker with `./backend/start.sh`.
+> **Live mode requires Docker.** Run `./backend/start.sh` to start all 12 containers, then open `http://localhost:4200?api=live`.
 
 ---
 
@@ -26,7 +25,6 @@ Start here. Each doc is written for a different audience:
 | [02-FUNCTIONAL.md](docs/02-FUNCTIONAL.md) | **User journeys + requirements** — FR/NFR table, DSR lifecycle, consent→DSR auto-link flow |
 | [03-TECHNICAL.md](docs/03-TECHNICAL.md) | **Architecture deep-dive** — Kafka flow, notification polling, live vs mock, infra diagram |
 | [04-DEMO.md](docs/04-DEMO.md) | **Demo walkthrough** — step-by-step script, API curl tests, Grafana/Jaeger callouts |
-| [DEMO-GUIDE.md](DEMO-GUIDE.md) | **Interview prep guide** — bookmarks, 5-minute script, likely Q&A with prepared answers |
 
 ---
 
@@ -177,7 +175,6 @@ open http://localhost:3003/api-docs   # ai-governance-service
 ```
 onetrust-company/
 ├── README.md                          ← You are here
-├── DEMO-GUIDE.md                      ← Interview prep: bookmarks, script, Q&A
 ├── docs/
 │   ├── 01-EXECUTIVE.md                ← 3-slide TL;DR
 │   ├── 02-FUNCTIONAL.md               ← User journeys + FR/NFR

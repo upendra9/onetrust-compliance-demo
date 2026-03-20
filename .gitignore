@@ -33,3 +33,4 @@ yarn-debug.log*
 # ── Claude internal ──────────────────────────────────────────────────────────
 .claude/
 $HOME/
+backend/.env

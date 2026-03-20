@@ -1,7 +1,7 @@
 {
 	"info": {
 		"_postman_id": "onetrust-api-collection",
-		"name": "OneTrust Interview Prep API",
+		"name": "OneTrust Compliance API",
 		"description": "Collection for testing Consent and DSR microservices.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
