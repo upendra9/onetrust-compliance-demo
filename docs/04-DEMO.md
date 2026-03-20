@@ -94,7 +94,7 @@ flowchart TD
 
 ## Live Demo Checklist
 
-> **Local only.** All URLs below are `localhost` — the full backend (MongoDB, Redis, Kafka, 3 microservices, Grafana, Jaeger) runs in Docker on your machine. The Netlify deploy preview only supports `?api=mock`. To demo the live event-driven flow, Docker Desktop must be running.
+> **Local only.** All URLs below are `localhost` — the full backend (MongoDB, Redis, Kafka, 3 microservices, Grafana, Jaeger) runs in Docker on your machine. The GitHub Pages URL only supports `?api=mock`. To demo the live event-driven flow, Docker Desktop must be running.
 
 **Before the demo:**
 ```bash
