@@ -23,12 +23,12 @@ export const authInterceptor: HttpInterceptorFn = (
   });
 
   const started = Date.now();
-  console.log(`[Interceptor] ▶ ${authReq.method} ${authReq.url}`);
+  console.debug(`[Interceptor] ▶ ${authReq.method} ${authReq.url}`);
 
   return next(authReq).pipe(
     tap(() => {
       const elapsed = Date.now() - started;
-      console.log(`[Interceptor] ✔ ${authReq.method} ${authReq.url} (${elapsed}ms)`);
+      console.debug(`[Interceptor] ✔ ${authReq.method} ${authReq.url} (${elapsed}ms)`);
     }),
     catchError((error: HttpErrorResponse) => {
       console.error(`[Interceptor] ✖ ${authReq.method} ${authReq.url}`, error.status);
