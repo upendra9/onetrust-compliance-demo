@@ -123,10 +123,12 @@
                 @if (isRecent(r)) {
                   <div class="linked-alert">
                     <span class="pulse-badge">⚡ AUTOMATED LINK</span>
-                    <span class="alert-text">{{ parseLastEvent(r.notes) || 'Consent Opt-Out Link' }} Detected</span>
+                    <span class="alert-text">Consent Opt-Out Detected via Kafka</span>
                   </div>
                 }
-                <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
+                @if (parseLastEvent(r.notes)) {
+                  <span class="activity-text">{{ parseLastEvent(r.notes) }}</span>
+                }
               </td>
               <td><span class="status status--{{ r.status }}">{{ r.status }}</span></td>
               <td>{{ r.dueDate | date:'mediumDate' }}</td>
