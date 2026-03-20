@@ -219,7 +219,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Docker["Docker Compose (local dev) — 15 containers"]
+    subgraph Docker["Docker Compose (local dev) — 12 containers"]
         direction LR
         subgraph App["Application"]
             SVC["3 Node.js microservices<BR>:3001 · :3002 · :3003"]
