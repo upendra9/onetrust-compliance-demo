@@ -26,9 +26,8 @@ export class ApiModeService {
     }
     this.isLive = sessionStorage.getItem('apiMode') === 'live';
 
-    console.log(
-      `[ApiMode] Running in ${this.isLive ? '🟢 LIVE backend' : '🟡 MOCK data'} mode` +
-      (this.isLive ? '' : ' — add ?api=live to URL to use real backend')
-    );
+    if (!this.isLive) {
+      console.debug('[ApiMode] Mock mode — add ?api=live to URL to use real backend');
+    }
   }
 }
