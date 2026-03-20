@@ -2,7 +2,7 @@
 
 OneTrust-style Privacy & AI Governance dashboard — Angular 17 prototype covering all 13 Angular concepts from the JD.
 
-**Live:** https://monumental-kataifi-2636d6.netlify.app/
+**Live (mock mode):** https://upendra9.github.io/onetrust-compliance-demo
 
 ---
 
