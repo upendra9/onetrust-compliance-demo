@@ -47,8 +47,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   stats: StatCard[] = [];
 
   ngOnInit(): void {
-    // Load AI systems from live backend or seed mock data
+    // Load all services so dashboard stats are populated regardless of entry page
     this.aiSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    this.consentSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
+    this.dsrSvc.loadFromApi().pipe(takeUntil(this.destroy$)).subscribe();
 
     // combineLatest — emits when ANY source emits, gives latest from all
     combineLatest([
