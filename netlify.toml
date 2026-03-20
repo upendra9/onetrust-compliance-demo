@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  NPM_FLAGS    = "--legacy-peer-deps"
 
 # Only deploy the main branch.
 # For all other branch pushes and PR previews, the ignore command exits 1
