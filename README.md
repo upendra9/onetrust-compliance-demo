@@ -2,8 +2,11 @@
 
 > A full-stack compliance engineering demo — event-driven microservices, real-time DSR automation, and AI risk tracking.
 
+> [!NOTE]
+> **Mock mode live demo:** [upendra9.github.io/onetrust-compliance-demo](https://upendra9.github.io/onetrust-compliance-demo) — no backend required, runs entirely in the browser.
+>
 > [!WARNING]
-> **Live mode is local only.** The Netlify URL runs in `?api=mock` (no backend). To run `?api=live`, start Docker locally with `./backend/start.sh`.
+> **Live mode is local only.** Requires Docker running locally. To run `?api=live`, start Docker with `./backend/start.sh`.
 
 ---
 
@@ -133,19 +136,19 @@ flowchart LR
 ## Quick Start
 
 > **Two ways to run this demo:**
-> - **Mock mode** — works instantly, zero setup, works on the Netlify URL
+> - **Mock mode** — works instantly, zero setup. Also live at [upendra9.github.io/onetrust-compliance-demo](https://upendra9.github.io/onetrust-compliance-demo)
 > - **Live mode** — requires Docker running locally with all backend services
 
 ```bash
 # ── OPTION A: Mock mode (no backend needed) ──────────────────────────────────
 open http://localhost:4200?api=mock   # or just open http://localhost:4200
 # All 4 pages work with pre-seeded in-memory data. No Docker required.
-# Also available at the Netlify URL (add ?api=mock to the URL).
+# Also live at https://upendra9.github.io/onetrust-compliance-demo
 
 # ── OPTION B: Live mode (full event-driven stack — local only) ────────────────
 # Live mode requires Docker Desktop running on your machine.
 # MongoDB, Redis, Kafka, and all 3 microservices must be up.
-# This cannot run on Netlify or any free hosting tier.
+# This cannot run on any free hosting tier — local Docker only.
 ./backend/start.sh                    # starts all 12 Docker containers
 
 # Angular UI
