@@ -186,7 +186,7 @@ export class DsrService {
             return {
               ...r,
               linkedConsentId: 'c-mock-999',
-              notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Linked to ' + ((pending as any).category || 'Marketing') + ' consent opt-out event via Kafka.'
+              notes: r.notes + '\n[auto] ' + new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }) + ': Linked to ' + ((pending as any).category || 'Marketing') + ' consent opt-out event via Kafka.'
             };
           }
           return r;
@@ -221,7 +221,7 @@ export class DsrService {
           const current = this.requestsSubject.getValue();
           const updated = current.map(r =>
             r.id === notif.entityId
-              ? { ...r, linkedConsentId: 'c-mock-auto', notes: r.notes + '\n[auto] ' + new Date().toLocaleTimeString() + ': Marketing consent opt-out — DSR auto-linked via Kafka.' }
+              ? { ...r, linkedConsentId: 'c-mock-auto', notes: r.notes + '\n[auto] ' + new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }) + ': Marketing consent opt-out — DSR auto-linked via Kafka.' }
               : r
           );
           this.requestsSubject.next(updated);

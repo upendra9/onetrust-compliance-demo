@@ -178,7 +178,7 @@
                     <span class="no-link">—</span>
                   }
                 </td>
-                <td>{{ e.receivedAt | date:'short' }}</td>
+                <td>{{ e.receivedAt | date:'MMM d, y, h:mm:ss a z' }}</td>
               </tr>
               <!-- Expanded detail row — full JSON payload -->
               @if (expandedEventId === (e._id ?? e.messageId)) {
