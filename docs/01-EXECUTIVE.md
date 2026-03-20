@@ -59,7 +59,7 @@ flowchart LR
     subgraph Reliability["Reliability Patterns"]
         R1["Idempotent Kafka<BR>no double-processing"]
         R2["Optimistic UI<BR>instant feedback"]
-        R3["OnPush + CDR<BR>no missed renders"]
+        R3["OnPush + markForCheck()<BR>no missed renders"]
     end
     subgraph Scale["Scale Patterns"]
         S1["Redis cache<BR>60s TTL · auto-invalidate"]
