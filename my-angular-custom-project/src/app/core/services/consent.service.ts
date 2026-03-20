@@ -180,9 +180,11 @@ export class ConsentService {
   private seedData(): ConsentRecord[] {
     return [
       { id: '1', category: ConsentCategory.Analytics,   status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'alice@example.com' },
-      { id: '2', category: ConsentCategory.Marketing,   status: ConsentStatus.Opted_Out, domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
-      { id: '3', category: ConsentCategory.Functional,  status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
-      { id: '4', category: ConsentCategory.SocialMedia, status: ConsentStatus.Pending,   domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null },
+      { id: '2', category: ConsentCategory.Marketing,   status: ConsentStatus.Opted_Out, domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'alice@example.com' },
+      { id: '3', category: ConsentCategory.Functional,  status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'bob@example.com' },
+      { id: '4', category: ConsentCategory.SocialMedia, status: ConsentStatus.Pending,   domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'dave@example.com' },
+      { id: '5', category: ConsentCategory.Marketing,   status: ConsentStatus.Active,    domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'frank@example.com' },
+      { id: '6', category: ConsentCategory.Analytics,   status: ConsentStatus.Opted_Out, domain: 'onetrust.com', lastUpdated: new Date(), expiresAt: null, requesterEmail: 'grace@example.com' },
     ];
   }
 

@@ -130,7 +130,17 @@ export class DsrComponent implements OnInit, OnDestroy {
     if (!notes) return '';
     const lines = notes.split('\n');
     const lastAuto = lines.reverse().find(l => l.includes('[auto]'));
-    return lastAuto ? lastAuto.replace('[auto] ', '') : '';
+    if (!lastAuto) return '';
+    const text = lastAuto.replace('[auto] ', '');
+    // Replace any ISO 8601 UTC timestamp with user's local timezone (including seconds + tz name)
+    return text.replace(
+      /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g,
+      (iso) => new Date(iso).toLocaleString(undefined, {
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        timeZoneName: 'short'
+      })
+    );
   }
 
   openForm(): void {

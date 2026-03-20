@@ -1,7 +1,9 @@
 # OneTrust Privacy & AI Governance Platform
 
-> A full-stack compliance engineering demo built to mirror OneTrust's 2026 AI-Ready Governance strategy.
-> Runs fully offline (`?api=mock`) or against a real event-driven backend (`?api=live`).
+> A full-stack compliance engineering demo — event-driven microservices, real-time DSR automation, and AI risk tracking.
+
+> [!WARNING]
+> **Live mode is local only.** The Netlify URL runs in `?api=mock` (no backend). To run `?api=live`, start Docker locally with `./backend/start.sh`.
 
 ---
 
@@ -130,13 +132,25 @@ flowchart LR
 
 ## Quick Start
 
+> **Two ways to run this demo:**
+> - **Mock mode** — works instantly, zero setup, works on the Netlify URL
+> - **Live mode** — requires Docker running locally with all backend services
+
 ```bash
-# Start everything (Docker must be running)
-./backend/start.sh
+# ── OPTION A: Mock mode (no backend needed) ──────────────────────────────────
+open http://localhost:4200?api=mock   # or just open http://localhost:4200
+# All 4 pages work with pre-seeded in-memory data. No Docker required.
+# Also available at the Netlify URL (add ?api=mock to the URL).
+
+# ── OPTION B: Live mode (full event-driven stack — local only) ────────────────
+# Live mode requires Docker Desktop running on your machine.
+# MongoDB, Redis, Kafka, and all 3 microservices must be up.
+# This cannot run on Netlify or any free hosting tier.
+./backend/start.sh                    # starts all 12 Docker containers
 
 # Angular UI
 open http://localhost:4200            # mock mode — no backend needed, fully offline
-open http://localhost:4200?api=live   # live mode — real MongoDB + Kafka + Redis
+open http://localhost:4200?api=live   # live mode — real MongoDB + Kafka + Redis (local only)
 
 # Developer Portal & API Gateway
 open http://localhost                 # nginx gateway + Swagger links
