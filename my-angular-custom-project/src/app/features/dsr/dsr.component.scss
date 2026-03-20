@@ -67,7 +67,9 @@
 .error { color: #e53e3e; font-size: 12px; }
 .form-actions { display: flex; gap: 10px; margin-top: 8px; }
 
-.requests-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; }
+.requests-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; overflow-x: auto; }
+
+.dsr-table { table-layout: fixed; }
 
 .table-header { font-size: 13px; color: #718096; margin-bottom: 12px; }
 
@@ -92,7 +94,10 @@
   100% { background-color: #fffaf0; }
 }
 
-.activity-cell { max-width: 250px; }
+.activity-cell {
+  min-width: 0;        // allow flex shrink inside fixed table
+  word-break: break-word;
+}
 
 .linked-alert {
   display: flex;
@@ -123,7 +128,14 @@
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(237, 137, 54, 0); }
 }
 
-.id-cell { font-family: monospace; font-size: 11px; color: #a0aec0; }
+.id-cell {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: #2d3748;           // readable dark, not faded gray
+  word-break: break-all;    // wrap long MongoDB ObjectIds
+  line-height: 1.5;
+  user-select: all;         // single-click to select full ID for cross-referencing
+}
 
 .requester-name  { font-weight: 600; }
 .requester-email { font-size: 11px; color: #718096; margin-bottom: 4px; }

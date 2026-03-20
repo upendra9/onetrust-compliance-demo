@@ -78,7 +78,17 @@
       <div class="table-header">
         <span>{{ requests.length }} total requests</span>
       </div>
-      <table class="data-table">
+      <table class="data-table dsr-table">
+        <colgroup>
+          <col style="width: 160px" />   <!-- ID -->
+          <col style="width: 180px" />   <!-- Requester -->
+          <col style="width: 100px" />   <!-- Type -->
+          <col style="width: 80px"  />   <!-- Linked? -->
+          <col />                        <!-- Compliance Activity — flex fill -->
+          <col style="width: 120px" />   <!-- Status -->
+          <col style="width: 100px" />   <!-- Due Date -->
+          <col style="width: 90px"  />   <!-- Actions -->
+        </colgroup>
         <thead>
           <tr>
             <th>ID</th>
@@ -96,7 +106,7 @@
             <tr [class.overdue]="r.status !== DsrStatus.Completed && r.status !== DsrStatus.Rejected && r.dueDate < today"
                 [class.row-highlight]="isRecent(r)"
                 [class.row-flash]="recentlyLinkedIds.has(r.id)">
-              <td class="id-cell">{{ r.id.substring(0, 8) }}...</td>
+              <td class="id-cell">{{ r.id }}</td>
               <td>
                 <div class="requester-name">{{ r.requesterName }}</div>
                 <div class="requester-email">{{ r.requesterEmail }}</div>
